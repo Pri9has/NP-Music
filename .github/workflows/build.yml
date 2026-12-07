@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: build
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,28 +19,56 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Signing key
+        env:
+          PW: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ ${#PW} -lt 8 ]; then echo "::error::Add the SIGNING_PASSWORD secret (8+ characters)"; exit 1; fi
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git fetch -q origin main
+          if git cat-file -e origin/main:signing/release.jks.enc 2>/dev/null; then
+            git show origin/main:signing/release.jks.enc > key.enc
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in key.enc -out release.jks -pass env:PW || { echo "::error::SIGNING_PASSWORD does not match the saved key"; exit 1; }
+          else
+            keytool -genkeypair -keystore release.jks -storetype PKCS12 -alias resono -keyalg RSA -keysize 4096 -validity 10000 -storepass "$PW" -keypass "$PW" -dname "CN=N Music"
+            mkdir -p signing
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in release.jks -out signing/release.jks.enc -pass env:PW
+            git add signing/release.jks.enc
+            git commit -q -m "Add encrypted signing key"
+            git pull -q --rebase origin main
+            git push -q origin HEAD:main
+          fi
       - name: Build
         working-directory: Resono
+        env:
+          RESONO_KEYSTORE: ${{ github.workspace }}/release.jks
+          RESONO_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          RESONO_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleDebug --continue 2>&1 | tee ../build.log
+          ./gradlew assembleRelease 2>&1 | tee ../build.log
+          cp app/build/outputs/apk/release/app-release.apk ../N-Music.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: N Music build ${{ github.run_number }}
+          body: Download N-Music.apk and install it (Android 8.0 or newer).
+          files: N-Music.apk
+          make_latest: true
       - name: Publish error report
         if: failure()
         run: |
+          touch build.log
           grep -E '^e: |[Ee]rror:|ERROR|What went wrong|^> |FAILED|Could not' build.log | head -300 > errors.txt || true
           echo "--- tail ---" >> errors.txt
           tail -80 build.log >> errors.txt
           cat errors.txt >> "$GITHUB_STEP_SUMMARY"
           git config user.name "build-bot"
           git config user.email "build-bot@users.noreply.github.com"
-          git checkout --orphan build-log
-          git rm -rf --cached . > /dev/null
+          git checkout -q --orphan build-log
+          git rm -rfq --cached . > /dev/null
           git add -f errors.txt
-          git commit -m "Build errors for ${GITHUB_SHA::7}"
-          git push -f origin build-log
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: Resono-debug-apk
-          path: Resono/app/build/outputs/apk/debug/*.apk
+          git commit -q -m "Build errors for ${GITHUB_SHA::7}"
+          git push -qf origin build-log
