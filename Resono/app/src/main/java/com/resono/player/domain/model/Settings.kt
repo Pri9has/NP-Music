@@ -88,4 +88,6 @@ data class AppSettings(
     val volumeGesture: Boolean = true,
     /** How far a double tap skips: 5 or 10 seconds. */
     val seekSeconds: Int = 10,
+    /** Check GitHub in the background and notify when a newer N Music build is released. */
+    val updateNotifications: Boolean = true,
 )

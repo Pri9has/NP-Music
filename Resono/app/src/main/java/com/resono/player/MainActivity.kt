@@ -23,6 +23,7 @@ import com.resono.player.ui.navigation.AppScaffold
 import com.resono.player.ui.permission.PermissionScreen
 import com.resono.player.ui.permission.Permissions
 import com.resono.player.ui.theme.ResonoTheme
+import com.resono.player.update.UpdateWorker
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -35,6 +36,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleIntent(intent)
+        // Look for a newer release on GitHub (background, only when online and enabled in Settings).
+        if (savedInstanceState == null) UpdateWorker.start(this)
         val requests = openPlayerRequests.receiveAsFlow()
         setContent {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = null)

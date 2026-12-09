@@ -19,7 +19,11 @@ Everything the app keeps is stored in its private storage on your phone:
 Your music files and their embedded artwork are never changed. Uninstalling the app,
 or clearing its storage in Android settings, deletes all of this.
 
-## The one network request: lyrics
+## Network requests
+
+The app makes two kinds of network request, and nothing else.
+
+### Lyrics
 
 When the app looks up lyrics, it sends the song's **title, artist, album and
 duration** to [LRCLIB](https://lrclib.net), a free, community-run lyrics database.
@@ -30,13 +34,26 @@ With **Find lyrics automatically** on (in the lyrics settings), this happens whe
 open the lyrics of a song that has none yet. Turn it off and lookups happen only when
 you tap **Search**.
 
+### Update check
+
+To tell you about new versions, the app asks GitHub for the latest N Music release on
+[github.com/Pri9has/NP-Music](https://github.com/Pri9has/NP-Music/releases). The request
+only reads the public release list: it contains nothing about you, your device or your
+music. GitHub, like any website, can see the IP address the request comes from.
+
+With **Update notifications** on (in Settings, under About), this happens when you open
+the app and every few hours while your phone is online. Turn it off and the app checks
+only when you tap **Check for updates**. Updates are never downloaded or installed on their
+own: tapping the notification opens the download in your browser, and Android asks you
+before installing.
+
 ## Permissions
 
 | Permission | Why it is needed |
 |---|---|
 | Music and audio (`READ_MEDIA_AUDIO`, or storage on Android 12 and older) | To find and play the songs on your phone |
-| Internet | Only for the LRCLIB lyrics lookup |
-| Notifications | To show the playback controls in the notification and on the lock screen |
+| Internet | Only for the LRCLIB lyrics lookup and the GitHub update check |
+| Notifications | To show the playback controls in the notification and on the lock screen, and to tell you when an update is available |
 | Foreground service and wake lock | To keep playing with the screen off |
 
 Choosing a photo for a cover uses Android's photo picker, which needs no permission:

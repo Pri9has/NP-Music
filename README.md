@@ -129,7 +129,9 @@ The full feature list, with technical details, is in [`Resono/README.md`](Resono
 2. Open the file. If Android asks, allow your browser or file manager to install unknown apps.
 3. Open N Music and allow access to your music.
 
-**Updating:** install the new APK over the old one. Your playlists, lyrics and settings are kept.
+**Updating:** N Music tells you with a notification when a new version is released. Tap it to
+download the new APK, then install it over the old one. Your playlists, lyrics and settings are
+kept. You can also tap **Settings → Check for updates** at any time.
 What changed in each version is listed in the [changelog](CHANGELOG.md).
 
 ## Privacy
@@ -137,8 +139,9 @@ What changed in each version is listed in the [changelog](CHANGELOG.md).
 N Music has **no ads, no account, no analytics and no tracking**. Everything it keeps
 (library, playlists, lyrics, covers and settings) stays on your phone.
 
-The only network request is the lyrics lookup: the song's title, artist, album and
-duration are sent to [LRCLIB](https://lrclib.net). You can turn automatic lookups off.
+The app makes only two kinds of network request: the lyrics lookup, which sends the song's
+title, artist, album and duration to [LRCLIB](https://lrclib.net), and the update check, which
+reads the public list of N Music releases on GitHub. Both can be turned off.
 Read the full [privacy policy](PRIVACY.md).
 
 ## Tech stack
@@ -153,7 +156,7 @@ Read the full [privacy policy](PRIVACY.md).
 | Images | Coil |
 | Architecture | MVVM with a single source of truth for playback state through a `MediaController` |
 | CI/CD | GitHub Actions: a signed, R8-optimised APK on every release |
-| Tests | 89 JVM unit tests (DSP maths, playlist parsing, lyrics, crop geometry and more) |
+| Tests | 94 JVM unit tests (DSP maths, playlist parsing, lyrics, crop geometry and more) |
 
 ## Build from source
 
