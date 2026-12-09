@@ -1,0 +1,62 @@
+N Music Source-Available License
+
+Copyright (c) 2026 Pri9has. All rights reserved.
+
+The source code, design, name "N Music", logo and icon in this repository
+(together, the "Software") belong to Pri9has (the "Author"). The source code is
+published so that people can read it, learn from it and suggest improvements.
+This is not an open-source license.
+
+1. What you may do
+
+   a. View and study the source code.
+   b. Build the Software from this source and install it on your own devices
+      for personal, non-commercial use.
+   c. Download the official APK from this repository's Releases page, install
+      it for personal use, and share links to that page.
+   d. Fork this repository on GitHub, as GitHub's Terms of Service allow, only
+      to prepare changes that you propose back to this repository through a
+      pull request.
+
+2. What you may not do without the Author's prior written permission
+
+   a. Redistribute the Software or any modified version of it, in source or
+      binary form (including APK files), on any website, app store, file host
+      or other channel.
+   b. Publish the Software, or a work based on it, under another name, icon,
+      package name or author, or remove or change any copyright or attribution
+      notice.
+   c. Sell, rent or sublicense the Software or any part of it, or use it
+      commercially in any other way, including adding advertising, in-app
+      purchases or paid services to it.
+   d. Use the name "N Music", the logo or the icon for any other product.
+
+3. Contributions
+
+   By submitting a pull request, issue or any other contribution, you confirm
+   that you have the right to submit it and you allow the Author to use,
+   change and distribute it as part of the Software under any terms.
+
+4. Third-party components
+
+   The Software uses third-party libraries, including AndroidX, Jetpack Compose,
+   Media3, Room, DataStore, Coil and the Gradle wrapper. Each is distributed
+   under its own license (mainly the Apache License 2.0). Those licenses apply
+   to those components and are not changed by this license.
+
+5. Termination
+
+   Any use that breaks these terms ends your permission under this license
+   automatically.
+
+6. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+   ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+For permission requests, open an issue at
+https://github.com/Pri9has/NP-Music/issues

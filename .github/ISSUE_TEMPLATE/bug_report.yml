@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in N Music doesn't work as expected
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this! The more detail you give, the faster it can be fixed.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in Settings → About
+      placeholder: "1.2.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone and Android version
+      placeholder: "Samsung Galaxy A54, Android 14"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the problem, and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Now Playing
+        2. Swipe left on the cover
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Library / scanning
+        - Playback
+        - Now Playing / display modes
+        - Lyrics
+        - Equalizer / effects
+        - Playlists
+        - Cover editor
+        - Settings / themes
+        - Other
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or screen recording
+      description: Drag files here if you have them.
