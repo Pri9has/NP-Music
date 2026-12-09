@@ -1,0 +1,95 @@
+package com.resono.player
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.resono.player.ui.navigation.AppScaffold
+import com.resono.player.ui.permission.PermissionScreen
+import com.resono.player.ui.permission.Permissions
+import com.resono.player.ui.theme.ResonoTheme
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
+
+class MainActivity : ComponentActivity() {
+
+    private val openPlayerRequests = Channel<Unit>(Channel.CONFLATED)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        handleIntent(intent)
+        val requests = openPlayerRequests.receiveAsFlow()
+        setContent {
+            val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+            // Wait one frame for stored settings so the wrong theme never flashes.
+            settings?.let { s ->
+                ResonoTheme(s) { ResonoRoot(requests) }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appContainer.player.connect()
+    }
+
+    override fun onStop() {
+        appContainer.player.disconnect()
+        super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) {
+            openPlayerRequests.trySend(Unit)
+            intent.removeExtra(EXTRA_OPEN_PLAYER)
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_PLAYER = "com.resono.player.OPEN_PLAYER"
+    }
+}
+
+@Composable
+private fun ResonoRoot(openPlayerRequests: Flow<Unit>) {
+    val context = LocalContext.current
+    var hasPermission by remember { mutableStateOf(Permissions.hasAudio(context)) }
+    LifecycleResumeEffect(Unit) {
+        hasPermission = Permissions.hasAudio(context)
+        onPauseOrDispose { }
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        if (hasPermission) {
+            LaunchedEffect(Unit) { context.appContainer.library.startWatching() }
+            AppScaffold(openPlayerRequests)
+        } else {
+            PermissionScreen(onGranted = { hasPermission = true })
+        }
+    }
+}

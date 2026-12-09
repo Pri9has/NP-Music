@@ -1,0 +1,545 @@
+package com.resono.player.playback
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DecoderReuseEvaluation
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.RenderersFactory
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ShuffleOrder
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.mp3.Mp3Extractor
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
+import com.resono.player.AppContainer
+import com.resono.player.MainActivity
+import com.resono.player.appContainer
+import com.resono.player.audio.dsp.DspAudioProcessor
+import com.resono.player.domain.model.Song
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.random.Random
+
+/**
+ * Background playback: owns the ExoPlayer instance, the DSP chain and the
+ * MediaSession that powers the notification, lock screen, Bluetooth/headset
+ * buttons and any external controllers.
+ */
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+
+    private var mediaSession: MediaSession? = null
+    private lateinit var player: ExoPlayer
+    private lateinit var sessionPlayer: LyricsSessionPlayer
+    private lateinit var dsp: DspAudioProcessor
+    private lateinit var container: AppContainer
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private var lastCountedMediaId: String? = null
+    private var consecutiveErrors = 0
+    private var applyingShuffleOrder = false
+    private var saveQueueJob: Job? = null
+    private val sessionSongId = MutableStateFlow<Long?>(null)
+    private val lyricsWake = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    override fun onCreate() {
+        super.onCreate()
+        container = appContainer
+        val audioInfo = container.audioInfo
+
+        dsp = DspAudioProcessor(
+            onFormatApplied = { sampleRate, channels, encoding ->
+                audioInfo.updateOutput(sampleRate, channels, if (encoding == C.ENCODING_PCM_FLOAT) "32-bit float PCM" else "16-bit PCM")
+            },
+            analyzer = container.spectrum,
+            clock = container.audioClock,
+        )
+
+        // Audio-only renderer whose sink runs our DSP before Android's mixer.
+        // To decode APE/DSD/ALAC on devices without a platform decoder, build the
+        // Media3 FFmpeg extension and add FfmpegAudioRenderer to this array (README).
+        val renderersFactory = RenderersFactory { handler, _, audioListener, _, _ ->
+            val sink = ClockedAudioSink(
+                DefaultAudioSink.Builder(this)
+                    .setAudioProcessors(arrayOf<androidx.media3.common.audio.AudioProcessor>(dsp))
+                    .build(),
+                container.audioClock,
+            )
+            arrayOf<Renderer>(
+                MediaCodecAudioRenderer(this, MediaCodecSelector.DEFAULT, handler, audioListener, sink),
+            )
+        }
+
+        // Index seeking gives accurate seeks in VBR MP3 files without a seek table.
+        val extractors = DefaultExtractorsFactory()
+            .setConstantBitrateSeekingEnabled(true)
+            .setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
+
+        player = ExoPlayer.Builder(this)
+            .setRenderersFactory(renderersFactory)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this, extractors))
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(C.USAGE_MEDIA)
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                /* handleAudioFocus = */ true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .build()
+
+        // The session publishes the player through LyricsSessionPlayer (lock-screen lyrics).
+        sessionPlayer = LyricsSessionPlayer(player)
+        player.addListener(playerListener)
+        player.addAnalyticsListener(analyticsListener)
+
+        mediaSession = MediaSession.Builder(this, sessionPlayer)
+            .setCallback(SessionCallback())
+            .setSessionActivity(sessionActivity())
+            .build()
+
+        observeEffects()
+        observeSettings()
+        observeSleepTimer()
+        observeLockScreenLyrics()
+        observeCustomArtwork()
+        startPositionSaver()
+        serviceScope.launch { restoreQueue() }
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val p = mediaSession?.player
+        if (p == null || !p.playWhenReady || p.mediaItemCount == 0 || p.playbackState == Player.STATE_ENDED) {
+            stopSelf()
+        }
+    }
+
+    override fun onDestroy() {
+        saveStateNow()
+        mediaSession?.run {
+            player.release()
+            release()
+        }
+        mediaSession = null
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun sessionActivity(): PendingIntent {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.EXTRA_OPEN_PLAYER, true)
+        return PendingIntent.getActivity(
+            this, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+    }
+
+    // region Observers
+
+    private fun observeEffects() = serviceScope.launch {
+        container.effects.settings.collect { settings ->
+            val params = settings.toDspParams()
+            dsp.setParams(params)
+            container.audioInfo.setDspActive(!params.isNeutral)
+        }
+    }
+
+    private fun observeSettings() = serviceScope.launch {
+        container.settings.settings
+            .map { it.pauseOnDisconnect }
+            .distinctUntilChanged()
+            .collect { player.setHandleAudioBecomingNoisy(it) }
+    }
+
+    private fun observeSleepTimer() = serviceScope.launch {
+        container.sleepTimer.state.collectLatest { timer ->
+            player.pauseAtEndOfMediaItems = false
+            if (timer == null) return@collectLatest
+            delay(timer.remainingMs())
+            if (timer.finishCurrentTrack && player.isPlaying) {
+                player.pauseAtEndOfMediaItems = true
+                while (isActive && player.isPlaying) delay(500)
+            } else {
+                fadeOutAndPause()
+            }
+            container.sleepTimer.cancel()
+        }
+    }
+
+    private suspend fun fadeOutAndPause() {
+        val startVolume = player.volume
+        try {
+            val steps = 25
+            for (i in 1..steps) {
+                player.volume = startVolume * (1f - i / steps.toFloat())
+                delay(160)
+            }
+            player.pause()
+        } finally {
+            player.volume = startVolume
+        }
+    }
+
+    /**
+     * Lock-screen lyrics: while enabled and the current song has synced lyrics, the
+     * current line is published through the session metadata (see LyricsSessionPlayer).
+     */
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeLockScreenLyrics() = serviceScope.launch {
+        val enabled = container.settings.lyrics.map { it.lockScreen }.distinctUntilChanged()
+        combine(sessionSongId, enabled) { id, on -> if (on) id else null }
+            .distinctUntilChanged()
+            .flatMapLatest { id -> if (id == null) flowOf(null) else container.lyrics.observe(id) }
+            .collectLatest { lyrics ->
+                val parsed = lyrics?.parsed
+                if (lyrics == null || parsed == null || !parsed.synced || parsed.isEmpty) {
+                    sessionPlayer.setLine(null)
+                    return@collectLatest
+                }
+                while (isActive) {
+                    val position = player.currentPosition + lyrics.offsetMs
+                    val index = parsed.indexAt(position)
+                    val end = parsed.endOf(index)
+                    // Shown until the next line (the last line for a few seconds).
+                    val showing = index >= 0 && position < end
+                    sessionPlayer.setLine(if (showing) parsed.lines[index].text else null)
+                    // Sleep until the next change (bounded), or until a seek/play/pause.
+                    val wait = if (player.isPlaying) {
+                        val next = if (showing) end else parsed.lines.getOrNull(index + 1)?.startMs
+                        val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
+                        if (next == null) 1_000L else ((next - position) / speed).toLong().coerceIn(40L, 1_000L)
+                    } else {
+                        5_000L
+                    }
+                    withTimeoutOrNull(wait) { lyricsWake.first() }
+                }
+            }
+    }
+
+    /** Custom covers also replace the artwork in the notification and on the lock screen. */
+    private fun observeCustomArtwork() = serviceScope.launch {
+        combine(sessionSongId, container.customArtwork.versions) { id, versions -> id?.let { it to (versions[it] ?: 0L) } }
+            .distinctUntilChanged()
+            .collectLatest { current ->
+                val bytes = if (current != null && current.second > 0L) container.customArtwork.sessionArtwork(current.first) else null
+                sessionPlayer.setArtwork(bytes)
+            }
+    }
+
+    private fun startPositionSaver() = serviceScope.launch {
+        while (isActive) {
+            delay(10_000)
+            if (player.isPlaying) {
+                container.queueStore.savePosition(player.currentMediaItemIndex, player.currentPosition)
+            }
+        }
+    }
+
+    // endregion
+
+    private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.contains(Player.EVENT_TIMELINE_CHANGED) && !applyingShuffleOrder) {
+                updateShuffleOrderAfterPlaylistChange()
+                scheduleQueueSave()
+            }
+            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_POSITION_DISCONTINUITY)) {
+                scheduleQueueSave()
+            }
+            if (events.contains(Player.EVENT_IS_PLAYING_CHANGED) && !player.isPlaying) {
+                serviceScope.launch {
+                    container.queueStore.savePosition(player.currentMediaItemIndex, player.currentPosition)
+                }
+            }
+            if (events.containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)) {
+                serviceScope.launch { container.queueStore.saveModes(player.shuffleModeEnabled, player.repeatMode) }
+            }
+            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) {
+                countPlayIfNeeded()
+            }
+            if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                lyricsWake.tryEmit(Unit)
+            }
+            if (events.contains(Player.EVENT_PLAYBACK_PARAMETERS_CHANGED)) {
+                val params = player.playbackParameters
+                serviceScope.launch { container.settings.setPlaybackParameters(params.speed, params.pitch) }
+            }
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            if (shuffleModeEnabled) applyShuffleOrderFromCurrent()
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) lastCountedMediaId = null
+            // The previous song's line and cover must not linger on the lock screen.
+            val newId = mediaItem?.mediaId?.toLongOrNull()
+            if (newId != sessionSongId.value) sessionPlayer.clear() else sessionPlayer.setLine(null)
+            sessionSongId.value = newId
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) consecutiveErrors = 0
+        }
+
+        override fun onPlayerError(error: PlaybackException) = handlePlaybackError(error)
+    }
+
+    private val analyticsListener = object : AnalyticsListener {
+        override fun onAudioInputFormatChanged(
+            eventTime: AnalyticsListener.EventTime,
+            format: Format,
+            decoderReuseEvaluation: DecoderReuseEvaluation?,
+        ) {
+            val bitDepth = when (format.pcmEncoding) {
+                C.ENCODING_PCM_8BIT -> 8
+                C.ENCODING_PCM_16BIT -> 16
+                C.ENCODING_PCM_24BIT -> 24
+                C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32
+                else -> null
+            }
+            val bitrate = listOf(format.averageBitrate, format.bitrate, format.peakBitrate)
+                .firstOrNull { it != Format.NO_VALUE && it > 0 }
+            container.audioInfo.updateSource(
+                mime = format.sampleMimeType,
+                sampleRate = format.sampleRate.takeIf { it != Format.NO_VALUE } ?: 0,
+                channels = format.channelCount.takeIf { it != Format.NO_VALUE } ?: 0,
+                bitDepth = bitDepth,
+                bitrate = bitrate,
+            )
+        }
+    }
+
+    private var shuffleSnapshotIds: List<String> = emptyList()
+
+    private fun currentMediaIds(): List<String> =
+        (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+
+    /**
+     * Keeps shuffle behaving the way people expect:
+     *  - a new queue (or shuffle switched on) starts the shuffle at the current track;
+     *  - "Play next" items play right after the current track, "Add to queue" items
+     *    play after everything already queued;
+     *  - removals keep the existing order.
+     */
+    private fun updateShuffleOrderAfterPlaylistChange() {
+        val newIds = currentMediaIds()
+        val oldIds = shuffleSnapshotIds
+        shuffleSnapshotIds = newIds
+        if (!player.shuffleModeEnabled || newIds == oldIds) return
+        val insertion = detectInsertion(oldIds, newIds)
+        when {
+            insertion != null && oldIds.isNotEmpty() -> placeInsertedItems(insertion.first, insertion.second)
+            newIds.size < oldIds.size -> Unit
+            else -> applyShuffleOrderFromCurrent()
+        }
+    }
+
+    private fun detectInsertion(old: List<String>, new: List<String>): Pair<Int, Int>? {
+        val count = new.size - old.size
+        if (count <= 0) return null
+        var start = 0
+        while (start < old.size && old[start] == new[start]) start++
+        for (i in start until old.size) if (old[i] != new[i + count]) return null
+        return start to count
+    }
+
+    private fun placeInsertedItems(start: Int, count: Int) {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return
+        val order = ArrayList<Int>(player.mediaItemCount)
+        var i = timeline.getFirstWindowIndex(true)
+        while (i != C.INDEX_UNSET) {
+            order += i
+            i = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, true)
+        }
+        val inserted = (start until start + count).toList()
+        order.removeAll(inserted.toSet())
+        val current = player.currentMediaItemIndex
+        if (start == current + 1) {
+            order.addAll(order.indexOf(current) + 1, inserted)
+        } else {
+            order.addAll(inserted)
+        }
+        setShuffleOrder(order.toIntArray())
+    }
+
+    /**
+     * ExoPlayer's default shuffle order can place the current item in the middle of
+     * the permutation, so earlier items would be skipped. Start the order at the
+     * current item so every track is played once.
+     */
+    private fun applyShuffleOrderFromCurrent() {
+        val count = player.mediaItemCount
+        if (count <= 1) return
+        val current = player.currentMediaItemIndex.coerceIn(0, count - 1)
+        val rest = (0 until count).filter { it != current }.shuffled()
+        val order = IntArray(count)
+        order[0] = current
+        rest.forEachIndexed { i, index -> order[i + 1] = index }
+        setShuffleOrder(order)
+    }
+
+    private fun setShuffleOrder(order: IntArray) {
+        if (order.size != player.mediaItemCount) return
+        applyingShuffleOrder = true
+        try {
+            player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order, Random.nextLong()))
+        } finally {
+            applyingShuffleOrder = false
+        }
+        shuffleSnapshotIds = currentMediaIds()
+    }
+
+    private fun countPlayIfNeeded() {
+        val mediaId = player.currentMediaItem?.mediaId ?: return
+        if (!player.isPlaying || mediaId == lastCountedMediaId) return
+        lastCountedMediaId = mediaId
+        val songId = mediaId.toLongOrNull() ?: return
+        serviceScope.launch { container.library.recordPlay(songId) }
+    }
+
+    /** Skips unreadable/corrupted files instead of stopping the whole queue. */
+    private fun handlePlaybackError(error: PlaybackException) {
+        Log.w(TAG, "Playback error ${error.errorCodeName}", error)
+        val title = player.currentMediaItem?.mediaMetadata?.title ?: "this track"
+        consecutiveErrors++
+        if (consecutiveErrors <= MAX_CONSECUTIVE_ERRORS && player.hasNextMediaItem()) {
+            container.events.show("Skipped “$title” (can't be played)")
+            player.seekToNextMediaItem()
+            player.prepare()
+            player.play()
+        } else {
+            container.events.show("Couldn't play “$title”")
+            consecutiveErrors = 0
+        }
+    }
+
+    // region Queue persistence & resumption
+
+    private fun scheduleQueueSave() {
+        saveQueueJob?.cancel()
+        saveQueueJob = serviceScope.launch {
+            delay(600)
+            val ids = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
+            container.queueStore.saveQueue(ids, player.currentMediaItemIndex, player.currentPosition)
+        }
+    }
+
+    private fun saveStateNow() {
+        if (!::player.isInitialized) return
+        val ids = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).mediaId.toLongOrNull() }
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        // The service scope is about to be cancelled; finish the write in the app scope.
+        container.appScope.launch { container.queueStore.saveQueue(ids, index, position) }
+    }
+
+    private suspend fun loadResumableQueue(): Triple<List<MediaItem>, Int, Long>? {
+        val snapshot = container.queueStore.load() ?: return null
+        val songs: List<Song> = container.library.songsByIds(snapshot.ids)
+        if (songs.isEmpty()) return null
+        val wantedId = snapshot.ids.getOrNull(snapshot.index)
+        // If every track still exists the saved index is exact (queues may contain duplicates);
+        // otherwise find the saved track, or start from the top if it was deleted.
+        val index = if (songs.size == snapshot.ids.size) {
+            snapshot.index
+        } else {
+            songs.indexOfFirst { it.id == wantedId }.takeIf { it >= 0 } ?: 0
+        }
+        val position = if (songs.getOrNull(index)?.id == wantedId) snapshot.positionMs else 0L
+        return Triple(songs.map { it.toMediaItem() }, index, position)
+    }
+
+    /** Restores the last queue (paused) when the service starts with an empty player. */
+    private suspend fun restoreQueue() {
+        if (player.mediaItemCount > 0) return
+        val snapshot = container.queueStore.load()
+        val restored = loadResumableQueue() ?: return
+        if (player.mediaItemCount > 0) return // a controller started something meanwhile
+        val (items, index, position) = restored
+        val settings = container.settings.current()
+        player.setMediaItems(items, index, position)
+        player.repeatMode = snapshot?.repeatMode ?: Player.REPEAT_MODE_OFF
+        player.shuffleModeEnabled = snapshot?.shuffle ?: false
+        player.playbackParameters = PlaybackParameters(settings.playbackSpeed, settings.playbackPitch)
+        player.playWhenReady = false
+        player.prepare()
+    }
+
+    private inner class SessionCallback : MediaSession.Callback {
+        override fun onAddMediaItems(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            mediaItems: MutableList<MediaItem>,
+        ): ListenableFuture<MutableList<MediaItem>> =
+            Futures.immediateFuture(mediaItems.map { it.withPlayableUri() }.toMutableList())
+
+        /** System media resumption (Android 13+ media controls, Bluetooth play button). */
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: MediaSession.ControllerInfo,
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+            serviceScope.launch {
+                try {
+                    val restored = loadResumableQueue()
+                    if (restored == null) {
+                        future.setException(IllegalStateException("Nothing to resume"))
+                    } else {
+                        future.set(MediaSession.MediaItemsWithStartPosition(restored.first, restored.second, restored.third))
+                    }
+                } catch (e: Exception) {
+                    future.setException(e)
+                }
+            }
+            return future
+        }
+    }
+
+    // endregion
+
+    private companion object {
+        const val TAG = "PlaybackService"
+        const val MAX_CONSECUTIVE_ERRORS = 5
+    }
+}

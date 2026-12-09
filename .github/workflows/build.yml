@@ -2,6 +2,11 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 permissions:
   contents: write
@@ -13,7 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: for z in *.zip; do unzip -q -o "$z"; done
+      # The source lives in Resono/. A zip uploaded to the repo root (optional) is unpacked over it.
+      - name: Unpack uploaded source (if any)
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do unzip -q -o "$z"; done
+      - name: Read version
+        id: version
+        run: echo "name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' Resono/app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -52,9 +64,12 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk ../N-Music.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: N Music build ${{ github.run_number }}
-          body: Download N-Music.apk and install it (Android 8.0 or newer).
+          tag_name: v${{ steps.version.outputs.name }}-build.${{ github.run_number }}
+          name: N Music v${{ steps.version.outputs.name }} (build ${{ github.run_number }})
+          body: |
+            Download **N-Music.apk** below and install it (Android 8.0 or newer).
+
+            What's new: see the [changelog](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md).
           files: N-Music.apk
           make_latest: true
       - name: Publish error report

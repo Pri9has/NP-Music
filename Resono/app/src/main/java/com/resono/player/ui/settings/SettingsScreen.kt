@@ -1,0 +1,586 @@
+package com.resono.player.ui.settings
+
+import android.os.Build
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import com.resono.player.domain.model.CoverStyle
+import com.resono.player.domain.model.GlowColor
+import com.resono.player.domain.model.NowPlayingMode
+import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.resono.player.BuildConfig
+import com.resono.player.appContainer
+import com.resono.player.domain.model.AccentColor
+import com.resono.player.domain.model.ThemeStyle
+import com.resono.player.ui.components.ConfirmDialog
+import com.resono.player.ui.components.SectionHeader
+import com.resono.player.ui.components.rememberArtworkColor
+import com.resono.player.ui.player.BackgroundSheet
+import com.resono.player.ui.theme.toColor
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
+    val container = LocalContext.current.appContainer
+    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    val scan by container.library.scanState.collectAsStateWithLifecycle()
+    val songCount by container.library.songCount.collectAsStateWithLifecycle(initialValue = 0)
+    val scope = container.appScope
+    var confirmClearHistory by remember { mutableStateOf(false) }
+    var backgroundSheet by remember { mutableStateOf(false) }
+    val backgrounds by container.settings.backgrounds.collectAsStateWithLifecycle(initialValue = null)
+    val playerState by container.player.state.collectAsStateWithLifecycle()
+    val currentSongId = playerState.current?.songId
+    val artTint = rememberArtworkColor(currentSongId, MaterialTheme.colorScheme.primary)
+    val s = settings ?: return
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item {
+            Text(
+                "Settings",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(start = 20.dp, top = 16.dp, bottom = 4.dp),
+            )
+        }
+
+        item { SectionHeader("Appearance") }
+        item {
+            Text(
+                "Theme",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, bottom = 8.dp),
+            )
+        }
+        item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(ThemeStyle.entries) { theme ->
+                    ThemeSwatch(theme, selected = s.theme == theme) { scope.launch { container.settings.setTheme(theme) } }
+                }
+            }
+        }
+        item {
+            Text(
+                "Accent colour",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp),
+            )
+        }
+        item {
+            val accentLocked = s.theme == ThemeStyle.MINIMAL_BLACK || s.dynamicColor
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(AccentColor.entries) { accent ->
+                    AccentDot(accent, selected = s.accent == accent, enabled = !accentLocked) {
+                        scope.launch { container.settings.setAccent(accent) }
+                    }
+                }
+            }
+            if (accentLocked) {
+                Text(
+                    if (s.dynamicColor) "Accent follows your wallpaper while dynamic colour is on." else "Minimal Black uses a monochrome accent.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, top = 6.dp),
+                )
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            item {
+                SwitchRow(
+                    icon = Icons.Rounded.Palette,
+                    title = "Dynamic colour",
+                    subtitle = "Use colours from your wallpaper (Android 12+)",
+                    checked = s.dynamicColor,
+                ) { scope.launch { container.settings.setDynamicColor(it) } }
+            }
+        }
+
+        item { SectionHeader("Now Playing") }
+        item {
+            Text(
+                "Display mode",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 8.dp),
+            )
+        }
+        item {
+            FlowRow(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                NowPlayingMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = s.nowPlayingMode == mode,
+                        onClick = { scope.launch { container.settings.setNowPlayingMode(mode) } },
+                        label = { Text(mode.label) },
+                    )
+                }
+            }
+        }
+        item {
+            SwitchRow(
+                icon = Icons.Rounded.VisibilityOff,
+                title = "Auto Hide Player Interface",
+                subtitle = "In the lyrics modes, song info and playback controls fade out after 2 seconds without touches and return when you touch the screen",
+                checked = s.autoHideControls,
+            ) { scope.launch { container.settings.setAutoHideControls(it) } }
+        }
+        item {
+            val customised = backgrounds?.count { !it.value.isOriginal } ?: 0
+            NavRow(
+                Icons.Rounded.Palette,
+                "Now Playing background",
+                when (customised) {
+                    0 -> "Original for every display mode · Dark, White, Solid or Gradient per mode"
+                    1 -> "Custom background on 1 display mode"
+                    else -> "Custom backgrounds on $customised display modes"
+                },
+            ) { backgroundSheet = true }
+        }
+        if (s.nowPlayingMode.dynamic) {
+            item {
+                Text(
+                    "Visualization style",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 8.dp),
+                )
+            }
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CoverStyle.entries.forEach { style ->
+                        CoverStyleCard(
+                            style = style,
+                            selected = s.coverStyle == style,
+                            glow = s.glowColor.argb?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        ) { scope.launch { container.settings.setCoverStyle(style) } }
+                    }
+                }
+            }
+            item {
+                Text(
+                    s.coverStyle.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, top = 8.dp),
+                )
+            }
+            if (s.coverStyle == CoverStyle.GLOW) {
+                item {
+                    Text(
+                        "Glow colour",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
+                    )
+                }
+                item {
+                    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlowColor.entries.forEach { option ->
+                            FilterChip(
+                                selected = s.glowColor == option,
+                                onClick = { scope.launch { container.settings.setGlowColor(option) } },
+                                label = { Text(option.label) },
+                                leadingIcon = {
+                                    Box(
+                                        Modifier
+                                            .size(14.dp)
+                                            .background(option.argb?.let { Color(it) } ?: MaterialTheme.colorScheme.primary, CircleShape),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            NavRow(Icons.Rounded.MusicNote, "Lyrics Style Settings", "Style, fonts, colours, glow, animation and lock screen lyrics", onOpenLyrics)
+        }
+
+        item { SectionHeader("Playback") }
+        item {
+            NavRow(Icons.Rounded.Equalizer, "Equalizer & effects", "10-band EQ, tone, stereo, tempo and pitch", onOpenEqualizer)
+        }
+        item {
+            SwitchRow(
+                icon = Icons.Rounded.Headphones,
+                title = "Pause when headphones disconnect",
+                subtitle = "Stops playback through the speaker when a wired or Bluetooth device disconnects",
+                checked = s.pauseOnDisconnect,
+            ) { scope.launch { container.settings.setPauseOnDisconnect(it) } }
+        }
+        item {
+            InfoRow(
+                Icons.Rounded.Info,
+                "Gapless playback",
+                "Always on. Encoder delay and padding are trimmed using gapless metadata (LAME/iTunes tags in MP3 and AAC); lossless formats are gapless by nature.",
+            )
+        }
+
+        item { SectionHeader("Playback Gesture Settings") }
+        item {
+            SwitchRow(
+                icon = Icons.Rounded.TouchApp,
+                title = "Double Tap to Seek",
+                subtitle = "On the player, double-tap the right side of the cover to skip forward, the left side to skip back",
+                checked = s.doubleTapSeek,
+            ) { scope.launch { container.settings.setDoubleTapSeek(it) } }
+        }
+        item {
+            SwitchRow(
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                title = "Volume Gesture",
+                subtitle = "Swipe up or down on the cover to change the volume",
+                checked = s.volumeGesture,
+            ) { scope.launch { container.settings.setVolumeGesture(it) } }
+        }
+        item {
+            Text(
+                "Seek Duration",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (s.doubleTapSeek) 1f else 0.5f),
+                modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
+            )
+        }
+        item {
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10).forEach { seconds ->
+                    FilterChip(
+                        selected = s.seekSeconds == seconds,
+                        enabled = s.doubleTapSeek,
+                        onClick = { scope.launch { container.settings.setSeekSeconds(seconds) } },
+                        label = { Text("$seconds seconds") },
+                    )
+                }
+            }
+        }
+        item {
+            Text(
+                "Gestures work on the cover, so lyrics keep their own taps and scrolling (Lyrics Only mode has no gestures). Both can be on together.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+            )
+        }
+
+        item { SectionHeader("Library") }
+        item {
+            val detail = when {
+                scan.isScanning -> "Scanning…"
+                scan.error != null -> scan.error!!
+                scan.lastScanAt > 0 -> "$songCount songs • last scan ${DateUtils.getRelativeTimeSpanString(scan.lastScanAt)}"
+                else -> "$songCount songs"
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !scan.isScanning) { scope.launch { container.library.scan() } }
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(18.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Rescan library", style = MaterialTheme.typography.bodyLarge)
+                    Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (scan.isScanning) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
+        }
+        item {
+            NavRow(Icons.Rounded.DeleteSweep, "Clear listening history", "Resets Recently played and Most played") {
+                confirmClearHistory = true
+            }
+        }
+
+        item { SectionHeader("About") }
+        item {
+            InfoRow(
+                Icons.Rounded.Info,
+                "N Music ${BuildConfig.VERSION_NAME}",
+                "Local hi-fi music player. Your library never leaves this device.",
+            )
+        }
+    }
+
+    if (backgroundSheet) {
+        BackgroundSheet(
+            initialMode = s.nowPlayingMode,
+            songId = currentSongId,
+            tint = artTint,
+            onDismiss = { backgroundSheet = false },
+        )
+    }
+    if (confirmClearHistory) {
+        ConfirmDialog(
+            title = "Clear listening history?",
+            message = "Recently played and Most played will start fresh. Favorites and playlists are kept.",
+            confirmLabel = "Clear",
+            onDismiss = { confirmClearHistory = false },
+            onConfirm = {
+                confirmClearHistory = false
+                scope.launch {
+                    container.library.clearHistory()
+                    container.events.show("Listening history cleared")
+                }
+            },
+        )
+    }
+}
+
+private data class SwatchColors(val background: Color, val surface: Color, val text: Color)
+
+private fun ThemeStyle.preview(): SwatchColors = when (this) {
+    ThemeStyle.PREMIUM_DARK -> SwatchColors(Color(0xFF0E0E12), Color(0xFF22222B), Color(0xFFF2F2F5))
+    ThemeStyle.MINIMAL_BLACK -> SwatchColors(Color.Black, Color(0xFF151515), Color.White)
+    ThemeStyle.AMOLED_BLACK -> SwatchColors(Color.Black, Color(0xFF17171B), Color(0xFFF2F2F5))
+    ThemeStyle.MIDNIGHT_PURPLE -> SwatchColors(Color(0xFF0E0A18), Color(0xFF241A38), Color(0xFFF1ECFA))
+    ThemeStyle.OCEAN_BLUE -> SwatchColors(Color(0xFF06111B), Color(0xFF13293B), Color(0xFFE9F3FA))
+    ThemeStyle.SUNSET -> SwatchColors(Color(0xFF170C0D), Color(0xFF321D1C), Color(0xFFFBEDE8))
+    ThemeStyle.SOFT_LIGHT -> SwatchColors(Color(0xFFF6F5F2), Color(0xFFECEAE5), Color(0xFF1B1B1F))
+    ThemeStyle.PASTEL -> SwatchColors(Color(0xFFFBF6FF), Color(0xFFF0E7FA), Color(0xFF231C2B))
+}
+
+@Composable
+private fun ThemeSwatch(theme: ThemeStyle, selected: Boolean, onClick: () -> Unit) {
+    val colors = theme.preview()
+    val accent = MaterialTheme.colorScheme.primary
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .size(width = 84.dp, height = 112.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.background)
+                .border(
+                    BorderStroke(if (selected) 2.dp else 1.dp, if (selected) accent else MaterialTheme.colorScheme.outline),
+                    RoundedCornerShape(16.dp),
+                )
+                .clickable(onClick = onClick)
+                .padding(10.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(8.dp)).background(colors.surface))
+                Box(Modifier.width(48.dp).height(6.dp).clip(CircleShape).background(colors.text.copy(alpha = 0.8f)))
+                Box(Modifier.width(32.dp).height(6.dp).clip(CircleShape).background(colors.text.copy(alpha = 0.4f)))
+            }
+            if (selected) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(22.dp)
+                        .background(accent, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp)) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(theme.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun AccentDot(accent: AccentColor, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val color = accent.toColor()
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(if (enabled) color else color.copy(alpha = 0.3f))
+            .border(BorderStroke(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground), CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Icon(Icons.Rounded.Check, contentDescription = accent.label, tint = Color(0xFF16120A), modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun NavRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun InfoRow(icon: ImageVector, title: String, subtitle: String) {
+    Surface(color = Color.Transparent) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Selectable style card with a small static preview of the panels. */
+@Composable
+private fun CoverStyleCard(
+    style: CoverStyle,
+    selected: Boolean,
+    glow: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surfaceContainerHigh,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.outline.copy(alpha = 0.5f)),
+    ) {
+        Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .background(Color(0xFF0B0B10), RoundedCornerShape(10.dp)),
+            ) {
+                val heights = floatArrayOf(0.5f, 0.68f, 0.86f, 0.68f, 0.5f)
+                val gap = size.width * 0.04f
+                val w = (size.width * 0.8f - gap * 4) / 5
+                val startX = size.width * 0.1f
+                val art = Brush.verticalGradient(listOf(Color(0xFF6E86D6), Color(0xFF1C2546)))
+                heights.forEachIndexed { i, hf ->
+                    val h = size.height * hf
+                    val left = startX + i * (w + gap)
+                    val top = (size.height - h) / 2f
+                    val r = CornerRadius(w * if (style == CoverStyle.CLASSIC) 0.16f else 0.3f)
+                    if (style == CoverStyle.GLOW) {
+                        drawRoundRect(glow.copy(alpha = 0.25f), Offset(left - 2.dp.toPx(), top - 2.dp.toPx()), Size(w + 4.dp.toPx(), h + 4.dp.toPx()), r)
+                    }
+                    drawRoundRect(art, Offset(left, top), Size(w, h), r)
+                    val edge = when (style) {
+                        CoverStyle.CLASSIC -> Color.White.copy(alpha = 0.9f)
+                        CoverStyle.ARTWORK -> Color.White.copy(alpha = 0.35f)
+                        CoverStyle.GLOW -> lerp(glow, Color.White, 0.5f)
+                    }
+                    drawRoundRect(edge, Offset(left, top), Size(w, h), r, style = Stroke(width = 1.dp.toPx()))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                style.label + if (style == CoverStyle.ARTWORK) " ★" else "",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) scheme.primary else scheme.onSurface,
+            )
+        }
+    }
+}

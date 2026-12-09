@@ -1,0 +1,24 @@
+# Gradle and Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.externalNativeBuild/
+.cxx/
+captures/
+
+# Build outputs
+*.apk
+*.aab
+build.log
+errors.txt
+
+# Signing: only the encrypted key in signing/ belongs in the repository
+*.jks
+*.keystore
+key.enc
+
+# OS files
+.DS_Store
+Thumbs.db

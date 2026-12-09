@@ -1,1 +1,223 @@
-# NP-Music
+<p align="center">
+  <img src="docs/banner.png" alt="N Music: Hi-Fi music player for Android" width="100%">
+</p>
+
+<h1 align="center">N Music</h1>
+
+<p align="center">
+  <b>A beautiful, ad-free Hi-Fi music player for the songs on your phone.</b><br>
+  Synced lyrics · Dynamic cover art · 10-band DSP equalizer · Works fully offline
+</p>
+
+<p align="center">
+  <a href="https://github.com/Pri9has/NP-Music/releases/latest"><img src="https://img.shields.io/github/v/release/Pri9has/NP-Music?sort=date&style=flat-square&color=FFB300&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Pri9has/NP-Music/releases"><img src="https://img.shields.io/github/downloads/Pri9has/NP-Music/total?style=flat-square&color=FFB300&label=downloads" alt="Downloads"></a>
+  <a href="https://github.com/Pri9has/NP-Music/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/Pri9has/NP-Music/build.yml?branch=main&style=flat-square&label=build" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 2.0">
+  <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-all%20rights%20reserved-555?style=flat-square" alt="License"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Pri9has/NP-Music/releases/latest/download/N-Music.apk">
+    <img src="https://img.shields.io/badge/Download%20APK-N--Music.apk-FFB300?style=for-the-badge&logo=android&logoColor=black&labelColor=FFB300" alt="Download N-Music.apk">
+  </a>
+</p>
+
+---
+
+## Contents
+
+- [Highlights](#highlights)
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Install](#install)
+- [Privacy](#privacy)
+- [Tech stack](#tech-stack)
+- [Build from source](#build-from-source)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Highlights
+
+| Feature | What you get |
+|---|---|
+| 🎤 **Synced lyrics** | Line-by-line and word-by-word karaoke in 7 animated styles, found automatically from LRCLIB |
+| 🌈 **Dynamic cover art** | The album cover moves with the music, driven by real-time audio analysis |
+| 🎚️ **Resono DSP engine** | 10-band equalizer, 14 presets, bass and treble, stereo width and a limiter, the same on every phone |
+| 🖼️ **Five display modes** | Plain or dynamic cover, with or without lyrics, each with its own background |
+| ✂️ **Cover editor** | Crop, rotate, straighten and fix perspective on any album or playlist cover |
+| 🔒 **Private by design** | No ads, no account, no tracking. Your library never leaves your phone |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/now_playing.png" width="200" alt="Now Playing with dynamic cover and lyrics"><br><sub><b>Dynamic Cover + Lyrics</b></sub></td>
+    <td align="center"><img src="docs/screenshots/plain_lyrics.png" width="200" alt="Plain cover with synced lyrics"><br><sub><b>Plain Cover + Lyrics</b></sub></td>
+    <td align="center"><img src="docs/screenshots/modes.png" width="200" alt="Display mode panel"><br><sub><b>Five display modes</b></sub></td>
+    <td align="center"><img src="docs/screenshots/library.png" width="200" alt="Library with A to Z rail"><br><sub><b>Library with A–Z rail</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/equalizer.png" width="200" alt="10-band equalizer"><br><sub><b>10-band equalizer</b></sub></td>
+    <td align="center"><img src="docs/screenshots/crop_editor.png" width="200" alt="Cover crop editor"><br><sub><b>Cover crop editor</b></sub></td>
+    <td align="center"><img src="docs/screenshots/backgrounds.png" width="200" alt="Background settings per display mode"><br><sub><b>Backgrounds per mode</b></sub></td>
+    <td align="center"><img src="docs/screenshots/playlist.png" width="200" alt="Playlist with a custom cover"><br><sub><b>Custom playlist covers</b></sub></td>
+  </tr>
+</table>
+
+<sub>Previews of the app's screens, shown with demo songs and original artwork.</sub>
+
+## Features
+
+### 🎵 Library
+- Automatic scan of the music on your phone, updated whenever files change
+- Browse by songs, albums, artists, genres, folders and composers
+- **A–Z rail** to jump to any letter, and a **fast-scroll bar** for big libraries
+- Search across titles, artists and albums, and sort by title, artist, album, date or length
+- Recently played, recently added, most played and favourites
+
+### ▶️ Playback
+- Gapless playback, a full queue (play next, reorder, remove) and shuffle and repeat
+- Speed (0.5–2×) and pitch (±12 semitones)
+- Sleep timer with fade-out or "finish this song"
+- **Gestures:** double-tap the cover to skip ±5 or ±10 s, swipe up or down to change the volume
+- Notification, lock-screen, headset and Bluetooth controls, and resume where you left off
+- Broken files are skipped instead of stopping the music
+
+### 🎚️ Sound: the Resono DSP engine
+- **10-band graphic EQ** from 31 Hz to 16 kHz, ±12 dB, with a live response curve
+- **14 presets**, plus your own saved presets
+- Preamp, bass and treble shelves, balance, stereo width (0–200 %) and mono
+- Soft limiter and click-free control changes
+- Runs inside the player itself, so it sounds the same on every phone and every output
+- An audio info sheet shows the real codec, sample rate, bit depth and output device
+
+### 🎤 Lyrics
+- Find lyrics online (LRCLIB), type them in, import an `.lrc` file or edit them
+- **Synced lyrics** with smooth auto-scroll. Tap a line to jump to it
+- **Word-by-word karaoke** with enhanced LRC files
+- Timing adjustment per song, and an editor to sync plain lyrics by tapping along
+- **7 styles:** Karaoke Pro, Social Motion, Cinematic Flow, Smooth Focus, Neon Pulse, Typewriter and Zoom Motion
+- Full styling: font, size, colours, alignment, spacing, glow and animation speed
+- The current line can show on the lock screen
+
+### 🖼️ Now Playing
+- **Five display modes:** Plain Cover, Dynamic Cover, Plain Cover + Lyrics, Dynamic Cover + Lyrics and Lyrics Only
+- **Dynamic Cover Art** in three styles (Classic, Artwork and Glow), driven by a real FFT of the audio
+- **A background per mode:** cover colours, Dark, White, Solid or Gradient, with automatic text contrast
+- The controls auto-hide, and the cover and lyrics glide to the centre of the screen
+
+### ✂️ Covers and playlists
+- **Cover editor** with Crop, Rotate and Perspective tools, 8 aspect ratios and a live preview
+- Custom covers for songs and playlists. Your music files are never modified
+- Create, rename and reorder playlists, and add songs with a searchable picker
+- Import M3U, M3U8, PLS and WPL playlists, and export to M3U8
+
+### 🎨 Look and feel
+- 8 colour themes, including AMOLED black, and 8 accent colours
+- Material You dynamic colour on Android 12+
+
+The full feature list, with technical details, is in [`Resono/README.md`](Resono/README.md).
+
+## Install
+
+1. Download **[N-Music.apk](https://github.com/Pri9has/NP-Music/releases/latest/download/N-Music.apk)** (Android 8.0 or newer).
+2. Open the file. If Android asks, allow your browser or file manager to install unknown apps.
+3. Open N Music and allow access to your music.
+
+**Updating:** install the new APK over the old one. Your playlists, lyrics and settings are kept.
+What changed in each version is listed in the [changelog](CHANGELOG.md).
+
+## Privacy
+
+N Music has **no ads, no account, no analytics and no tracking**. Everything it keeps
+(library, playlists, lyrics, covers and settings) stays on your phone.
+
+The only network request is the lyrics lookup: the song's title, artist, album and
+duration are sent to [LRCLIB](https://lrclib.net). You can turn automatic lookups off.
+Read the full [privacy policy](PRIVACY.md).
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Language | Kotlin 2.0 |
+| UI | Jetpack Compose, Material 3 |
+| Playback | AndroidX Media3 (ExoPlayer and MediaSessionService) |
+| Audio processing | Custom DSP: biquad EQ, shelves, stereo width, limiter and FFT analyser |
+| Storage | Room, DataStore |
+| Images | Coil |
+| Architecture | MVVM with a single source of truth for playback state through a `MediaController` |
+| CI/CD | GitHub Actions: a signed, R8-optimised APK on every release |
+| Tests | 89 JVM unit tests (DSP maths, playlist parsing, lyrics, crop geometry and more) |
+
+## Build from source
+
+**Requirements:** Android Studio Ladybug (2024.2) or newer, JDK 17 and Android SDK 35.
+
+```bash
+git clone https://github.com/Pri9has/NP-Music.git
+cd NP-Music/Resono
+./gradlew assembleDebug        # build a debug APK
+./gradlew testDebugUnitTest    # run the unit tests
+```
+
+Or open the `Resono` folder in Android Studio and run the `app` configuration.
+
+Release builds are made by [GitHub Actions](.github/workflows/build.yml): every push to
+`main` builds a signed APK and publishes it on the [Releases](https://github.com/Pri9has/NP-Music/releases) page.
+
+## Project structure
+
+```
+NP-Music/
+├── Resono/                         Android project (Resono is the code name)
+│   └── app/src/
+│       ├── main/java/com/resono/player/
+│       │   ├── audio/              DSP engine: EQ, effects and spectrum analyser
+│       │   ├── playback/           Media3 service, queue, sleep timer and lock-screen lyrics
+│       │   ├── data/               Room database, MediaStore scanner, playlists, lyrics and artwork
+│       │   ├── domain/             Models and settings
+│       │   └── ui/                 Jetpack Compose screens
+│       └── test/                   JVM unit tests
+├── docs/                           Images for this README
+├── signing/                        Encrypted release key (used only by CI)
+└── .github/                        Build workflow and issue templates
+```
+
+## Roadmap
+
+- [x] Library, playback, queue and playlists
+- [x] Resono DSP engine with a 10-band EQ
+- [x] Synced lyrics with 7 styles
+- [x] Dynamic cover art and five display modes
+- [x] Cover editor and custom playlist covers
+- [ ] Crossfade and ReplayGain
+- [ ] Parametric EQ, reverb and compressor
+- [ ] Tag editing and online artwork lookup
+- [ ] Home-screen widgets, and backup and restore
+- [ ] Android Auto and Chromecast
+- [ ] APE, DSD and ALAC on every device
+
+Have an idea? [Open a feature request](https://github.com/Pri9has/NP-Music/issues/new?template=feature_request.yml).
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
+## Acknowledgements
+
+- [LRCLIB](https://lrclib.net) for the free, community-run lyrics database
+- [AndroidX Media3](https://developer.android.com/media/media3), [Jetpack Compose](https://developer.android.com/compose), [Room](https://developer.android.com/training/data-storage/room) and [Coil](https://coil-kt.github.io/coil/)
+
+## License
+
+Copyright © 2026 Pri9has. All rights reserved.
+
+The source code is public so you can read it, learn from it and contribute. You may
+**not** redistribute the app, publish it under another name or sell it without written
+permission. See [LICENSE](LICENSE) for the full terms.

@@ -1,0 +1,108 @@
+# Changelog
+
+All notable changes to N Music are listed here, newest first.
+Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
+
+## [1.2.0] · 2026-12-09
+
+### Added
+- **Advanced cover crop editor**, laid out like a photo editor with **Crop**, **Rotate** and
+  **Perspective** tools:
+  - Free, Original, Square, 4:5, 3:4, 3:2, 16:9 and 9:16 shapes.
+  - 90° turns, flips and a straighten ruler from −45° to 45°.
+  - Vertical and horizontal keystone correction.
+  - A live preview of how the cover will look in the player, the mini player and lists.
+- **Playback gestures**: double-tap the left or right side of the cover to skip back or
+  forward by 5 or 10 seconds, and swipe up or down on the cover to change the volume.
+  Each gesture can be turned on or off in Settings.
+- **Library shortcut** on the player, between EQ and Queue.
+- **Custom playlist covers**, picked from the gallery or from your music's artwork and
+  cropped in the cover editor.
+- **Add songs from inside a playlist**, using a song picker with search, the A–Z rail,
+  multi-select and Select all.
+- **Edit order** for playlists: drag songs by their handles to reorder them, or remove them.
+
+### Changed
+- "Add to playlist" now skips songs that are already in the playlist and says so.
+
+## [1.1.0] · 2026-12-09
+
+### Added
+- **A–Z navigation** rail on All Songs. It supports drag-to-scrub, haptic ticks,
+  accent-insensitive letters and a Bengali `অ` group.
+- **Fast-scroll bar** with a letter bubble.
+- **Cover editor**: long-press the cover on Now Playing to crop it, replace it or
+  restore the original.
+- **Background per display mode**:
+  - Five background types: Original, Dark, White, Solid and Gradient.
+  - 12 gradient presets, plus your own gradients with 2–4 colours.
+  - Use for all modes, and Reset to default.
+- **Automatic contrast**: text, icons and buttons stay readable on any custom background.
+
+## [1.0.0] · 2026-12-08
+
+### Added
+- **Dynamic centring**: when the controls hide, the cover and lyrics glide into one
+  composition centred on the screen.
+
+### Changed
+- **Auto Hide Player Interface** now hides the whole interface after 2 seconds without a
+  touch, header included, and brings it back on any touch.
+
+## [0.9.0] · 2026-12-08
+
+### Added
+- **Display Mode panel**: swipe sideways on the cover to switch between the five Now
+  Playing modes.
+- **Plain Cover + Lyrics** mode with a cover-tinted frame, ambient glow and slowly
+  drifting particles.
+- **Zoom Motion**, the seventh lyrics style.
+- **Auto Hide Player Interface** in all three lyrics modes.
+
+## [0.8.0] · 2026-12-08
+
+### Added
+- **Five Now Playing display modes**: Plain Cover, Dynamic Cover, Plain Cover + Lyrics,
+  Dynamic Cover + Lyrics and Lyrics Only.
+- **Custom artwork**: replace a song's cover and crop it.
+- **Lyrics Style Settings** with a live preview, and new lyrics styles: Karaoke Pro, Social
+  Motion, Cinematic Flow, Smooth Focus, Neon Pulse and Typewriter.
+
+## [0.7.0] · 2026-12-07
+
+### Added
+- **Synced lyrics**. Lyrics can come from an LRCLIB search, be typed in, be imported from
+  an `.lrc` file or be edited. Word-by-word karaoke works with enhanced LRC.
+- Per-song lyrics timing adjustment, and a **Stamp line** editor.
+- **Lock-screen lyrics**: the current line is shown in the media notification.
+
+### Fixed
+- The search field no longer drops keystrokes.
+- Covers always keep their aspect ratio.
+
+## [0.6.0] · 2026-12-07
+
+### Added
+- **Dynamic Cover Art**: the album artwork moves to the music. It is drawn as five
+  panels driven by a real-time FFT of the audio, in three styles: Classic, Artwork and
+  Glow.
+
+## [0.5.x] · 2026-12-07
+
+### Changed
+- Renamed the app to **N Music**, with a new launcher icon and notification icon.
+- Build and release fixes.
+
+## [0.4.x] · 2026-12-07
+
+### Added
+- First release:
+  - **Library**: songs, albums, artists, genres, folders and composers.
+  - **Player**: queue, gapless playback, speed and pitch, sleep timer and resume.
+  - **Resono DSP engine**: a 10-band EQ with 14 presets, bass and treble shelves,
+    balance, stereo width and a limiter.
+  - **Playlists**: M3U, PLS and WPL import and export.
+  - 8 colour themes.
+- Signed APKs are now built automatically and published to GitHub Releases.
+
+[1.2.0]: https://github.com/Pri9has/NP-Music/releases/latest
