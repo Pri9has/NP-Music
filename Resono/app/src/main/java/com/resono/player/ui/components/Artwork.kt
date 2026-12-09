@@ -34,6 +34,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.resono.player.data.artwork.Artwork
+import com.resono.player.data.artwork.ArtworkColors
 import com.resono.player.data.artwork.PlaylistCover
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -139,19 +140,7 @@ fun rememberArtworkColor(songId: Long?, fallback: Color): Color {
     var color by remember(model) { mutableStateOf<Color?>(null) }
     LaunchedEffect(model) {
         if (model == null) return@LaunchedEffect
-        val request = ImageRequest.Builder(context)
-            .data(model)
-            .size(128)
-            .allowHardware(false)
-            .build()
-        val result = context.imageLoader.execute(request)
-        if (result is SuccessResult) {
-            color = withContext(Dispatchers.Default) {
-                val palette = Palette.from(result.drawable.toBitmap()).generate()
-                val swatch = palette.vibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
-                swatch?.let { Color(it.rgb) }
-            }
-        }
+        color = ArtworkColors.coverTint(context, model)?.let { Color(it) }
     }
     return color ?: fallback
 }

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**N Music** · Effective date: 9 December 2026
+**N Music** · Effective date: 9 December 2026 (updated for version 1.4.0)
 
 N Music is a music player for the songs already on your phone. It has no account,
 no ads, no analytics and no crash reporting. The developer does not run a server
@@ -18,6 +18,20 @@ Everything the app keeps is stored in its private storage on your phone:
 
 Your music files and their embedded artwork are never changed. Uninstalling the app,
 or clearing its storage in Android settings, deletes all of this.
+
+## Backups
+
+**Create backup** (in Settings) writes one file to the place you pick, such as your
+phone's storage or a cloud folder you choose in Android's file picker. It holds your
+settings, playlists, favourites, listening history, lyrics and custom covers, plus the
+titles, artists and file paths of the songs they refer to. The app never uploads it
+anywhere. Anyone who has the file can read what's in it, so keep it somewhere private.
+Restoring reads only the file you pick.
+
+## Widgets
+
+Home-screen widgets show the song that is playing and its cover. They are drawn on your
+phone and send nothing anywhere.
 
 ## Network requests
 

@@ -114,19 +114,7 @@ class AudioEffectsRepository(
 
     init {
         scope.launch {
-            val p = store.safeData().first()
-            _settings.value = EqSettings(
-                enabled = p[Keys.ENABLED] ?: true,
-                gains = p[Keys.GAINS]?.let(::parseGains) ?: List(EqDesign.BAND_COUNT) { 0f },
-                customGains = p[Keys.CUSTOM_GAINS]?.let(::parseGains) ?: List(EqDesign.BAND_COUNT) { 0f },
-                preampDb = p[Keys.PREAMP] ?: 0f,
-                bassDb = p[Keys.BASS] ?: 0f,
-                trebleDb = p[Keys.TREBLE] ?: 0f,
-                balance = p[Keys.BALANCE] ?: 0f,
-                stereoWidth = p[Keys.WIDTH] ?: 1f,
-                mono = p[Keys.MONO] ?: false,
-                presetName = p[Keys.PRESET] ?: "Normal",
-            )
+            _settings.value = read(store.safeData().first())
             // Persist after the user stops moving a control for a moment.
             _settings.drop(1).collectLatest { s ->
                 delay(400)
@@ -134,6 +122,38 @@ class AudioEffectsRepository(
             }
         }
     }
+
+    private fun read(p: Preferences) = EqSettings(
+        enabled = p[Keys.ENABLED] ?: true,
+        gains = p[Keys.GAINS]?.let(::parseGains) ?: List(EqDesign.BAND_COUNT) { 0f },
+        customGains = p[Keys.CUSTOM_GAINS]?.let(::parseGains) ?: List(EqDesign.BAND_COUNT) { 0f },
+        preampDb = p[Keys.PREAMP] ?: 0f,
+        bassDb = p[Keys.BASS] ?: 0f,
+        trebleDb = p[Keys.TREBLE] ?: 0f,
+        balance = p[Keys.BALANCE] ?: 0f,
+        stereoWidth = p[Keys.WIDTH] ?: 1f,
+        mono = p[Keys.MONO] ?: false,
+        presetName = p[Keys.PRESET] ?: "Normal",
+    )
+
+    /** Reads the stored settings again (after a backup was restored into the store). */
+    suspend fun reload() {
+        _settings.value = read(store.safeData().first())
+    }
+
+    /** Adds presets from a backup, skipping names that already exist; returns how many were added. */
+    suspend fun importPresets(presets: List<EqPresetEntity>): Int = withContext(Dispatchers.IO) {
+        val existing = presetDao.getAll().map { it.name.lowercase() }.toMutableSet()
+        var added = 0
+        for (preset in presets) {
+            if (preset.name.isBlank() || !existing.add(preset.name.lowercase())) continue
+            presetDao.insert(preset.copy(id = 0))
+            added++
+        }
+        added
+    }
+
+    suspend fun exportPresets(): List<EqPresetEntity> = withContext(Dispatchers.IO) { presetDao.getAll() }
 
     fun setEnabled(enabled: Boolean) = _settings.update { it.copy(enabled = enabled) }
 

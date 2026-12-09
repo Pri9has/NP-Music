@@ -126,6 +126,15 @@ interface StatsDao {
     @Insert
     suspend fun insertPlay(play: PlayHistoryEntity)
 
+    @Insert
+    suspend fun insertPlays(plays: List<PlayHistoryEntity>)
+
+    @Query("SELECT * FROM favorites")
+    suspend fun getFavorites(): List<FavoriteEntity>
+
+    @Query("SELECT * FROM play_history")
+    suspend fun getHistory(): List<PlayHistoryEntity>
+
     @Query(
         "SELECT s.* FROM songs s INNER JOIN " +
             "(SELECT songId, MAX(playedAt) AS lastPlayed FROM play_history GROUP BY songId) h " +
@@ -159,6 +168,9 @@ interface PlaylistDao {
 
     @Query("SELECT * FROM playlists WHERE id = :id")
     suspend fun getPlaylist(id: Long): PlaylistEntity?
+
+    @Query("SELECT * FROM playlists ORDER BY createdAt")
+    suspend fun getAllPlaylists(): List<PlaylistEntity>
 
     @Query(
         "SELECT s.*, e.id AS entryId, e.position AS position FROM playlist_entries e " +
@@ -208,6 +220,9 @@ interface EqPresetDao {
     @Query("SELECT * FROM eq_presets ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<EqPresetEntity>>
 
+    @Query("SELECT * FROM eq_presets ORDER BY name COLLATE NOCASE")
+    suspend fun getAll(): List<EqPresetEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(preset: EqPresetEntity): Long
 
@@ -222,6 +237,9 @@ interface LyricsDao {
 
     @Query("SELECT * FROM lyrics WHERE songId = :songId")
     suspend fun get(songId: Long): LyricsEntity?
+
+    @Query("SELECT * FROM lyrics")
+    suspend fun getAll(): List<LyricsEntity>
 
     @Query("SELECT * FROM lyrics WHERE title = :title COLLATE NOCASE AND artist = :artist COLLATE NOCASE ORDER BY updatedAt DESC LIMIT 1")
     suspend fun findByMetadata(title: String, artist: String): LyricsEntity?
@@ -243,6 +261,9 @@ interface CustomArtworkDao {
 
     @Query("SELECT * FROM custom_artwork WHERE songId = :songId")
     suspend fun get(songId: Long): CustomArtworkEntity?
+
+    @Query("SELECT * FROM custom_artwork")
+    suspend fun getAll(): List<CustomArtworkEntity>
 
     @Query("SELECT * FROM custom_artwork WHERE title = :title COLLATE NOCASE AND artist = :artist COLLATE NOCASE ORDER BY version DESC LIMIT 1")
     suspend fun findByMetadata(title: String, artist: String): CustomArtworkEntity?

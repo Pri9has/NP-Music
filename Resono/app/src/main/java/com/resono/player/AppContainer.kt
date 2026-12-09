@@ -8,6 +8,7 @@ import com.resono.player.audio.AudioEffectsRepository
 import com.resono.player.audio.AudioInfoRepository
 import com.resono.player.audio.dsp.AudioClock
 import com.resono.player.audio.dsp.SpectrumAnalyzer
+import com.resono.player.data.backup.BackupManager
 import com.resono.player.data.artwork.ArtworkFetcher
 import com.resono.player.data.artwork.ArtworkKeyer
 import com.resono.player.data.artwork.CustomArtworkRepository
@@ -26,6 +27,7 @@ import com.resono.player.data.repo.settingsStore
 import com.resono.player.playback.AppEvents
 import com.resono.player.playback.PlayerConnection
 import com.resono.player.playback.SleepTimer
+import com.resono.player.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,6 +55,8 @@ class AppContainer(app: Application) {
     val sleepTimer = SleepTimer()
     val events = AppEvents()
     val player = PlayerConnection(app, appScope)
+    val widgets = WidgetUpdater(app, settings, customArtwork, appScope)
+    val backup = BackupManager(app, database, app.settingsStore, app.audioEffectsStore, effects, playlists, playlistCovers, customArtwork)
 }
 
 class ResonoApp : Application(), ImageLoaderFactory {
@@ -62,6 +66,8 @@ class ResonoApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Home-screen widgets follow theme and settings changes even while nothing plays.
+        container.widgets.start()
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

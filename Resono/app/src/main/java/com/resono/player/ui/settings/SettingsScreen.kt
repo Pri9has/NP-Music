@@ -383,6 +383,12 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             }
         }
 
+        item { SectionHeader("Home screen widgets") }
+        item { WidgetsRow() }
+
+        item { SectionHeader("Backup & restore") }
+        item { BackupRows() }
+
         item { SectionHeader("About") }
         item {
             InfoRow(
@@ -564,7 +570,7 @@ private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checke
 }
 
 @Composable
-private fun NavRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+internal fun NavRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

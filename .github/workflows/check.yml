@@ -1,11 +1,13 @@
-# Compiles and tests pull requests without publishing anything.
+# Compiles and tests pull requests and dev/** branches without publishing a release.
 # Releases are only made by build.yml, on pushes to main.
 name: Check
 on:
   pull_request:
+  push:
+    branches: ['dev/**']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
@@ -24,4 +26,21 @@ jobs:
         working-directory: Resono
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease testDebugUnitTest
+          set -o pipefail
+          ./gradlew assembleRelease testDebugUnitTest 2>&1 | tee ../build.log
+      # For branch pushes, failures are written to the check-log branch so they can be read without signing in.
+      - name: Publish error report
+        if: failure() && github.event_name == 'push'
+        run: |
+          touch build.log
+          grep -E '^e: |[Ee]rror:|ERROR|What went wrong|^> |FAILED|Could not|warning:.*unused' build.log | head -300 > errors.txt || true
+          echo "--- tail ---" >> errors.txt
+          tail -80 build.log >> errors.txt
+          cat errors.txt >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout -q --orphan check-log
+          git rm -rfq --cached . > /dev/null
+          git add -f errors.txt
+          git commit -q -m "Check errors for ${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+          git push -qf origin check-log

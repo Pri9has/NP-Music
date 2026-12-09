@@ -3,6 +3,38 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.4.0] · 2026-12-09
+
+### Added
+- **Home-screen widgets** in three designs:
+  - **Mini Player**: cover, title, artist, a waveform that fills as the song plays,
+    and previous, play/pause and next.
+  - **Vinyl Spin**: a turntable whose record turns while music plays. The tonearm lifts
+    when you pause, and there's a progress bar and a play/pause button.
+  - **Compact**: one row with a small cover, title, artist and a play button ringed by
+    the song's progress.
+- **Widgets follow the Now Playing screen.** They use the background of your current
+  display mode:
+  - Original takes its colours from each song's cover.
+  - Dark, White, Solid and Gradient use the colours and direction you chose.
+  - Text, icons and the accent adjust for contrast, like in the player.
+  - Background changes cross-fade smoothly.
+- Widgets control real playback. Tapping one opens Now Playing, and the dot grid opens the
+  Library. They keep showing the last song after the app is closed.
+- Battery-friendly widgets:
+  - The record spins in the home screen itself, with no work from the app.
+  - It stops by itself when the screen is off.
+  - Progress moves with a tiny update once a second, and only while playing with the
+    screen on.
+- **Backup & restore** in Settings:
+  - Save your settings, equalizer and saved presets, Now Playing backgrounds, playlists
+    (with covers), favourites, listening history, lyrics and custom album covers to one
+    file, wherever you like.
+  - Restore on this phone or a new one, and choose what to bring back.
+  - Songs are found again by their path, title, artist and length, even when the files are
+    on another phone.
+- **Add a widget** in Settings shows the three widgets and puts one on your home screen.
+
 ## [1.3.0] · 2026-12-09
 
 ### Added
@@ -113,4 +145,4 @@ Download the latest build from the [Releases page](https://github.com/Pri9has/NP
   - 8 colour themes.
 - Signed APKs are now built automatically and published to GitHub Releases.
 
-[1.2.0]: https://github.com/Pri9has/NP-Music/releases/latest
+[1.4.0]: https://github.com/Pri9has/NP-Music/releases/latest

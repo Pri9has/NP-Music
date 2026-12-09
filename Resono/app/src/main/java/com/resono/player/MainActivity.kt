@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.resono.player.ui.navigation.AppScaffold
+import com.resono.player.ui.navigation.Routes
 import com.resono.player.ui.permission.PermissionScreen
 import com.resono.player.ui.permission.Permissions
 import com.resono.player.ui.theme.ResonoTheme
@@ -30,7 +31,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 
 class MainActivity : ComponentActivity() {
 
-    private val openPlayerRequests = Channel<Unit>(Channel.CONFLATED)
+    /** Screens to open from outside the app: Now Playing (notification, widgets) or Library (widgets). */
+    private val openRequests = Channel<String>(Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -38,7 +40,7 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
         // Look for a newer release on GitHub (background, only when online and enabled in Settings).
         if (savedInstanceState == null) UpdateWorker.start(this)
-        val requests = openPlayerRequests.receiveAsFlow()
+        val requests = openRequests.receiveAsFlow()
         setContent {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = null)
             // Wait one frame for stored settings so the wrong theme never flashes.
@@ -64,19 +66,24 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(EXTRA_OPEN_PLAYER, false) == true) {
-            openPlayerRequests.trySend(Unit)
+        if (intent == null) return
+        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) {
+            openRequests.trySend(Routes.NOW_PLAYING)
             intent.removeExtra(EXTRA_OPEN_PLAYER)
+        } else if (intent.getBooleanExtra(EXTRA_OPEN_LIBRARY, false)) {
+            openRequests.trySend(Routes.LIBRARY)
+            intent.removeExtra(EXTRA_OPEN_LIBRARY)
         }
     }
 
     companion object {
         const val EXTRA_OPEN_PLAYER = "com.resono.player.OPEN_PLAYER"
+        const val EXTRA_OPEN_LIBRARY = "com.resono.player.OPEN_LIBRARY"
     }
 }
 
 @Composable
-private fun ResonoRoot(openPlayerRequests: Flow<Unit>) {
+private fun ResonoRoot(openRequests: Flow<String>) {
     val context = LocalContext.current
     var hasPermission by remember { mutableStateOf(Permissions.hasAudio(context)) }
     LifecycleResumeEffect(Unit) {
@@ -90,7 +97,7 @@ private fun ResonoRoot(openPlayerRequests: Flow<Unit>) {
     ) {
         if (hasPermission) {
             LaunchedEffect(Unit) { context.appContainer.library.startWatching() }
-            AppScaffold(openPlayerRequests)
+            AppScaffold(openRequests)
         } else {
             PermissionScreen(onGranted = { hasPermission = true })
         }

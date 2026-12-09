@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vinyl Spin while paused: the record stands still and the tonearm is lifted. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <include layout="@layout/widget_card" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- Record and tonearm; sized to the widget on Android 12+ (WidgetViews.VinylGeometry). -->
+            <FrameLayout
+                android:id="@+id/disc_box"
+                android:layout_width="120dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center">
+
+                <ImageView
+                    android:id="@+id/disc"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitXY" />
+
+                <ImageView
+                    android:id="@+id/label"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:layout_marginStart="28dp"
+                    android:contentDescription="@string/widget_cover" />
+            </FrameLayout>
+
+            <ImageView
+                android:id="@+id/apps"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="top|start"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/widget_open_library"
+                android:padding="5dp"
+                android:src="@drawable/ic_widget_apps" />
+        </FrameLayout>
+
+        <include layout="@layout/widget_vinyl_info" />
+    </LinearLayout>
+</FrameLayout>

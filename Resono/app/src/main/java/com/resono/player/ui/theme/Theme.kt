@@ -1,6 +1,7 @@
 package com.resono.player.ui.theme
 
 import android.app.Activity
+import android.content.Context
 import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -122,11 +123,13 @@ private val ResonoTypography = Typography().let { base ->
     )
 }
 
-@Composable
-fun ResonoTheme(settings: AppSettings, content: @Composable () -> Unit) {
-    val context = LocalContext.current
+/**
+ * The app's colour scheme for [settings]. Not a composable, so the home-screen widgets
+ * use exactly the colours the app shows.
+ */
+fun appColorScheme(context: Context, settings: AppSettings): ColorScheme {
     val dark = settings.theme.isDark
-    val scheme = if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    return if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val dynamic = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         if (settings.theme == ThemeStyle.AMOLED_BLACK || settings.theme == ThemeStyle.MINIMAL_BLACK) {
             dynamic.copy(background = Color.Black, surface = Color(0xFF0A0A0C), surfaceContainer = Color(0xFF0A0A0C))
@@ -136,6 +139,13 @@ fun ResonoTheme(settings: AppSettings, content: @Composable () -> Unit) {
     } else {
         buildScheme(settings)
     }
+}
+
+@Composable
+fun ResonoTheme(settings: AppSettings, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val dark = settings.theme.isDark
+    val scheme = appColorScheme(context, settings)
 
     val view = LocalView.current
     if (!view.isInEditMode) {
