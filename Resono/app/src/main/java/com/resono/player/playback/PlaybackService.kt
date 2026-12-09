@@ -2,6 +2,7 @@ package com.resono.player.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -34,6 +35,7 @@ import com.resono.player.MainActivity
 import com.resono.player.appContainer
 import com.resono.player.audio.dsp.DspAudioProcessor
 import com.resono.player.domain.model.Song
+import com.resono.player.widget.WidgetSnapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +129,7 @@ class PlaybackService : MediaSessionService() {
         // The session publishes the player through LyricsSessionPlayer (lock-screen lyrics).
         sessionPlayer = LyricsSessionPlayer(player)
         player.addListener(playerListener)
+        player.addListener(widgetListener)
         player.addAnalyticsListener(analyticsListener)
 
         mediaSession = MediaSession.Builder(this, sessionPlayer)
@@ -154,6 +157,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         saveStateNow()
+        publishWidgetState(stopping = true)
         mediaSession?.run {
             player.release()
             release()
@@ -322,6 +326,51 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) = handlePlaybackError(error)
+    }
+
+    /** Keeps the home-screen widgets showing the real song, play state and position. */
+    private val widgetListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_POSITION_DISCONTINUITY,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_TIMELINE_CHANGED,
+                    Player.EVENT_MEDIA_METADATA_CHANGED,
+                    Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                )
+            ) {
+                publishWidgetState()
+            }
+        }
+    }
+
+    private fun publishWidgetState(stopping: Boolean = false) {
+        if (!::player.isInitialized) return
+        val item = player.currentMediaItem
+        val widgets = container.widgets
+        if (item == null) {
+            // Nothing loaded yet (or the queue was cleared): keep showing the last song, paused.
+            widgets.expectPaused()
+            return
+        }
+        val metadata = item.mediaMetadata
+        val duration = player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+            ?: metadata.extras?.getLong(EXTRA_DURATION)
+            ?: 0L
+        widgets.publish(
+            WidgetSnapshot(
+                songId = item.mediaId.toLongOrNull(),
+                title = metadata.title?.toString().orEmpty(),
+                artist = metadata.artist?.toString().orEmpty(),
+                durationMs = duration,
+                positionMs = player.currentPosition,
+                isPlaying = player.isPlaying && !stopping,
+                speed = player.playbackParameters.speed,
+                atElapsed = SystemClock.elapsedRealtime(),
+            ),
+        )
     }
 
     private val analyticsListener = object : AnalyticsListener {

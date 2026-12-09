@@ -116,7 +116,7 @@ private val topLevel = listOf(
 )
 
 @Composable
-fun AppScaffold(openPlayerRequests: Flow<Unit>) {
+fun AppScaffold(openRequests: Flow<String>) {
     val container = LocalContext.current.appContainer
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -133,8 +133,19 @@ fun AppScaffold(openPlayerRequests: Flow<Unit>) {
         container.events.messages.collect { snackbar.showSnackbar(it) }
     }
     LaunchedEffect(Unit) {
-        openPlayerRequests.collect {
-            if (navController.currentDestination?.route != Routes.NOW_PLAYING) navController.navigate(Routes.NOW_PLAYING)
+        openRequests.collect { route ->
+            when (route) {
+                Routes.NOW_PLAYING ->
+                    if (navController.currentDestination?.route != Routes.NOW_PLAYING) navController.navigate(Routes.NOW_PLAYING)
+                Routes.LIBRARY -> {
+                    navController.popBackStack(Routes.NOW_PLAYING, inclusive = true)
+                    navController.navigate(Routes.LIBRARY) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            }
         }
     }
 

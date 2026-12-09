@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A beautiful, ad-free Hi-Fi music player for the songs on your phone.</b><br>
-  Synced lyrics · Dynamic cover art · 10-band DSP equalizer · Works fully offline
+  Synced lyrics · Dynamic cover art · 10-band DSP equalizer · Home-screen widgets · Works fully offline
 </p>
 
 <p align="center">
@@ -50,6 +50,8 @@
 | 🎚️ **Resono DSP engine** | 10-band equalizer, 14 presets, bass and treble, stereo width and a limiter, the same on every phone |
 | 🖼️ **Five display modes** | Plain or dynamic cover, with or without lyrics, each with its own background |
 | ✂️ **Cover editor** | Crop, rotate, straighten and fix perspective on any album or playlist cover |
+| 🏠 **Home-screen widgets** | Mini Player, a spinning Vinyl and Compact, in the same colours as your Now Playing screen |
+| 💾 **Backup & restore** | Everything you made in one file: playlists, favourites, lyrics, covers and settings |
 | 🔒 **Private by design** | No ads, no account, no tracking. Your library never leaves your phone |
 
 ## Screenshots
@@ -69,7 +71,25 @@
   </tr>
 </table>
 
-<sub>Previews of the app's screens, shown with demo songs and original artwork.</sub>
+### Home-screen widgets
+
+<p align="center">
+  <img src="docs/screenshots/widgets.png" width="100%" alt="Mini Player, Compact and Vinyl Spin widgets">
+</p>
+
+<table>
+  <tr>
+    <td width="46%"><img src="docs/screenshots/widgets_theme.png" alt="The Compact widget on three Now Playing backgrounds"></td>
+    <td>
+      <b>One theme, everywhere.</b> Widgets use the background of your current Now Playing display
+      mode: the cover's colours with <i>Original</i>, or the Dark, White, Solid or Gradient
+      background you picked. Text, icons and the accent adjust for contrast, exactly like the
+      player, and colour changes cross-fade.
+    </td>
+  </tr>
+</table>
+
+<sub>Previews of the app's screens and widgets, shown with demo songs and original artwork.</sub>
 
 ## Features
 
@@ -117,6 +137,19 @@
 - Create, rename and reorder playlists, and add songs with a searchable picker
 - Import M3U, M3U8, PLS and WPL playlists, and export to M3U8
 
+### 🏠 Home-screen widgets
+- **Mini Player:** cover, title, artist, a waveform that fills with the song's progress, and previous / play / next
+- **Vinyl Spin:** the record spins while music plays and the tonearm lifts on pause, with progress and play/pause
+- **Compact:** one row with cover, title, artist and a play button ringed by the progress
+- Same background and colours as your Now Playing screen, updated on every song and theme change
+- Real controls through the playback service. Tap a widget to open Now Playing
+- Battery-friendly: the record spins in the launcher itself and progress updates only while playing with the screen on
+
+### 💾 Backup and restore
+- One ZIP file with your settings, equalizer and presets, Now Playing backgrounds, playlists and their covers, favourites, history, lyrics and custom covers
+- Restore on the same phone or a new one, and pick what to bring back
+- Songs are matched by path, title, artist and length, so backups work across phones. Music files are never copied or changed
+
 ### 🎨 Look and feel
 - 8 colour themes, including AMOLED black, and 8 accent colours
 - Material You dynamic colour on Android 12+
@@ -156,7 +189,8 @@ Read the full [privacy policy](PRIVACY.md).
 | Images | Coil |
 | Architecture | MVVM with a single source of truth for playback state through a `MediaController` |
 | CI/CD | GitHub Actions: a signed, R8-optimised APK on every release |
-| Tests | 94 JVM unit tests (DSP maths, playlist parsing, lyrics, crop geometry and more) |
+| Widgets | Native App Widgets (RemoteViews) sharing the app's theme and colour maths |
+| Tests | 110 JVM unit tests (DSP maths, playlist parsing, lyrics, crop geometry, widget colours, backup song matching and more) |
 
 ## Build from source
 
@@ -183,8 +217,9 @@ NP-Music/
 │       ├── main/java/com/resono/player/
 │       │   ├── audio/              DSP engine: EQ, effects and spectrum analyser
 │       │   ├── playback/           Media3 service, queue, sleep timer and lock-screen lyrics
-│       │   ├── data/               Room database, MediaStore scanner, playlists, lyrics and artwork
-│       │   ├── domain/             Models and settings
+│       │   ├── data/               Room database, MediaStore scanner, playlists, lyrics, artwork and backups
+│       │   ├── domain/             Models, settings and pure logic (colours, song matching)
+│       │   ├── widget/             Home-screen widgets: drawing, updates and controls
 │       │   └── ui/                 Jetpack Compose screens
 │       └── test/                   JVM unit tests
 ├── docs/                           Images for this README
@@ -199,10 +234,10 @@ NP-Music/
 - [x] Synced lyrics with 7 styles
 - [x] Dynamic cover art and five display modes
 - [x] Cover editor and custom playlist covers
+- [x] Home-screen widgets, and backup and restore
 - [ ] Crossfade and ReplayGain
 - [ ] Parametric EQ, reverb and compressor
 - [ ] Tag editing and online artwork lookup
-- [ ] Home-screen widgets, and backup and restore
 - [ ] Android Auto and Chromecast
 - [ ] APE, DSD and ALAC on every device
 

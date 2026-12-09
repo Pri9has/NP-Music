@@ -50,6 +50,18 @@ class PlaylistRepository(
         }
     }
 
+    /** Replaces a playlist's songs (used when restoring a backup over a playlist of the same name). */
+    suspend fun replaceSongs(id: Long, songIds: List<Long>) = withContext(Dispatchers.IO) {
+        db.withTransaction {
+            dao.deleteEntriesOf(id)
+            val unique = songIds.distinct()
+            if (unique.isNotEmpty()) {
+                dao.insertEntries(unique.mapIndexed { i, songId -> PlaylistEntryEntity(playlistId = id, songId = songId, position = i) })
+            }
+            dao.touch(id, System.currentTimeMillis())
+        }
+    }
+
     suspend fun rename(id: Long, name: String) = withContext(Dispatchers.IO) {
         dao.rename(id, name.trim(), System.currentTimeMillis())
     }

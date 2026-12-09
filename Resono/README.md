@@ -4,11 +4,11 @@ N Music (code name Resono, the name used inside the source code) is a local musi
 product: the name, icon, layout and code are new, and it shares no assets or code with
 Poweramp.
 
-**This build:** version 1.2.0. Phases 1–3 are complete, the core of Phase 4 is done,
+**This build:** version 1.4.0. Phases 1–3 are complete, the core of Phase 4 is done,
 and synced lyrics (from Phase 5), five Now Playing display modes, an advanced cover
 crop editor, A–Z song navigation with a fast-scroll bar, per-mode Now Playing
 backgrounds, playback gestures, custom playlist covers and an in-playlist song
-picker are in. Every control on screen is wired to real behaviour. Features from later phases
+picker, home-screen widgets and backup & restore are in. Every control on screen is wired to real behaviour. Features from later phases
 are left out of the UI rather than shown as placeholders.
 
 ---
@@ -37,7 +37,7 @@ Navigation component for Compose.
 
 | Check | Result |
 |---|---|
-| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`), compiled with Kotlin 2.0.21 | 89/89 pass |
+| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`, `ReleaseTagTest`, `WidgetPaletteTest`, `SongMatcherTest`), compiled with Kotlin 2.0.21 | 110/110 pass |
 | The real `DspAudioProcessor` fed with sine waves and measured | All 15 checks pass (see below) |
 | Syntax check of every source file with the Kotlin 2.0.21 compiler | No syntax errors |
 | Full Android build | Done by the GitHub workflow (`assembleRelease`). The authoring environment has no Android SDK. |
@@ -162,6 +162,50 @@ tone never wraps around.
 - 🔜 Phase 4b: crossfade (needs a second player instance or a mixing audio sink)
 - 🔜 Phase 4b: ReplayGain (needs tag parsing plus a gain stage, which is already in the
   DSP)
+
+### J. Home-screen widgets
+- ✅ **Three widgets:** **Mini Player** (4×2: cover, title, artist, waveform progress,
+  previous / play-pause / next), **Vinyl Spin** (3×3: a turntable whose record label
+  spins while playing, a tonearm that rests on the record and lifts on pause, progress
+  bar and play/pause) and **Compact** (4×1: cover, title, artist and a play button
+  ringed by the progress). All can be resized; the record is sized to the widget on
+  Android 12+.
+- ✅ **Same theme as Now Playing:** widgets paint the background of the current display
+  mode with the player's own code paths: `appColorScheme()` (theme, accent, Material
+  You), `ArtworkColors.coverTint()` (the cover tint behind Original) and
+  `WidgetPalette.resolve()` on top of `ColorMath.contrastFor()` (text, icons and accent
+  contrast, the readability veil for wide gradients). Linear, radial and soft-glow
+  gradients keep their colours and direction. A new background is placed in the other
+  slot of a fading `ViewFlipper`, so colour changes cross-fade in the launcher.
+- ✅ **Real playback:** the playback service publishes every song, play/pause and seek
+  change; the last song is saved so widgets keep showing it (paused) after the app or
+  phone restarts. Play starts the service in the foreground with a media "play" press
+  (allowed from a widget tap; Media3 resumes the last queue if the player is empty).
+  Pause, next and previous go through a `MediaController`, which waits for the restored
+  queue on a cold start. Tapping a widget opens Now Playing; the dot grid opens Library.
+- ✅ **Light on the battery:** the record turns by flipping 18 pre-rotated label images
+  in the launcher (100 ms apart, one turn in 1.8 s like a 33⅓ rpm record), which stops by
+  itself when the screen is off. Full redraws happen only when something visible
+  changes; while playing with the screen on, progress moves with a partial update once a
+  second (a drawable level, no images). No `updatePeriodMillis` polling.
+- Settings → Home screen widgets → **Add a widget** shows the three and pins one with
+  `requestPinAppWidget` where the launcher supports it.
+
+### K. Backup & restore
+- ✅ **Create backup** (Settings → Backup & restore) saves one ZIP file wherever the user
+  picks: `manifest.json`, `settings.json` (settings and audio-effects DataStores, saved EQ
+  presets), `library.json` (playlists, favourites, history, lyrics, custom-cover records)
+  and the cover images (with their source images and crop edits).
+- ✅ **Restore from backup** shows when and with which version the backup was made and
+  lets the user choose parts. Settings replace the current ones, a playlist with the same
+  name is replaced (so restoring twice never duplicates), and favourites, history, lyrics
+  and covers are added.
+- ✅ Songs are referred to by path, title, artist, album and length and found again by
+  `SongMatcher` (unit-tested): the same path, the same path on another volume or phone,
+  title + artist with nearly the same length, then file name + length. Songs that aren't
+  on the phone are skipped and counted in the result.
+- Music files are never copied or changed. Unknown or unsafe names inside a ZIP are
+  ignored.
 
 ### C. Equalizer and D. Effects (Resono DSP engine)
 The DSP runs inside ExoPlayer's audio sink, so it works the same on every device and
@@ -308,7 +352,8 @@ every output. The phone's own effects are not used.
 - 🔜 **Phase 5:** lyrics embedded in audio tags, plus visualizers (spectrum, bars,
   waveform, circular, particle, neon, minimal)
 - 🔜 **Phase 6:** full theme engine (glassmorphism, custom themes, fonts, layouts, button
-  and seekbar styles, theme import and export), home-screen widgets, backup and restore
+  and seekbar styles, theme import and export). Home-screen widgets and backup and
+  restore are done (sections J and K).
 - 🔜 **Phase 7:** Android Auto (move to `MediaLibraryService` with a browse tree),
   Chromecast, headset button mapping, volume-key controls, app shortcuts, CUE sheets
 - 🔜 **Phase 8:** tests, profiling, baseline profiles and Play Store release preparation
@@ -345,6 +390,7 @@ com.resono.player
 │   ├── db                   Room entities, DAOs (library cache, favorites, history, playlists, EQ presets)
 │   ├── scanner              MediaStore scanner
 │   ├── repo                 LibraryRepository, PlaylistRepository, SettingsRepository, QueueStore
+│   ├── backup               BackupManager: ZIP backups and restore with song matching
 │   ├── playlist             M3U/PLS/WPL parsing, matching and writing (pure Kotlin, unit-tested)
 │   ├── lyrics               LRC parser, result matching (unit-tested) and the LRCLIB client
 │   └── artwork              Coil fetcher, custom artwork storage and crop maths (unit-tested)
@@ -352,6 +398,7 @@ com.resono.player
 │   ├── dsp                  Biquad design + DspAudioProcessor (Media3 AudioProcessor)
 │   ├── AudioEffects.kt      EQ state, presets, persistence
 │   └── AudioInfo.kt         Audio path reporting, output device detection
+├── widget                   Home-screen widgets: WidgetUpdater, WidgetArt (drawing), WidgetViews (RemoteViews), providers, controls
 ├── playback
 │   ├── PlaybackService.kt   MediaSessionService + ExoPlayer + DSP, resume, sleep timer, error skipping
 │   ├── LyricsSessionPlayer.kt  Publishes the current lyric line in the session metadata

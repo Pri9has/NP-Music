@@ -114,6 +114,21 @@ class PlaylistCoverRepository(context: Context, scope: CoroutineScope) {
         _versions.update { it - id }
     }
 
+    /** The cover's files for a backup, by suffix (".jpg", "-source.jpg", "-edit.txt"); empty without a cover. */
+    fun exportFiles(id: Long): Map<String, File> =
+        if (!imageFile(id).exists()) emptyMap() else mapOf(".jpg" to imageFile(id), "-source.jpg" to sourceFile(id), "-edit.txt" to editFile(id)).filterValues { it.exists() }
+
+    /** Puts a cover from a backup in place; [staged] uses the suffixes of [exportFiles]. */
+    suspend fun importFiles(id: Long, staged: Map<String, File>): Boolean = withContext(Dispatchers.IO) {
+        val image = staged[".jpg"] ?: return@withContext false
+        dir.mkdirs()
+        image.copyTo(imageFile(id), overwrite = true)
+        staged["-source.jpg"]?.copyTo(sourceFile(id), overwrite = true) ?: sourceFile(id).delete()
+        staged["-edit.txt"]?.copyTo(editFile(id), overwrite = true) ?: editFile(id).delete()
+        _versions.update { it + (id to System.currentTimeMillis()) }
+        true
+    }
+
     companion object {
         private const val SOURCE_MAX_PX = 2048
         private const val IMAGE_MAX_PX = 1200

@@ -158,6 +158,32 @@ class CustomArtworkRepository(
         }
     }
 
+    /** The custom cover's files for a backup, by suffix (".jpg", "-source.jpg", "-edit.txt"). */
+    fun exportFiles(songId: Long): Map<String, File> =
+        if (!imageFile(songId).exists()) emptyMap() else mapOf(".jpg" to imageFile(songId), "-source.jpg" to sourceFile(songId), "-edit.txt" to editFile(songId)).filterValues { it.exists() }
+
+    /** Puts a custom cover from a backup in place for [song]; [staged] uses the suffixes of [exportFiles]. */
+    suspend fun importFiles(song: Song, replaced: Boolean, staged: Map<String, File>): Boolean = withContext(Dispatchers.IO) {
+        val image = staged[".jpg"] ?: return@withContext false
+        dir.mkdirs()
+        image.copyTo(imageFile(song.id), overwrite = true)
+        staged["-source.jpg"]?.copyTo(sourceFile(song.id), overwrite = true) ?: sourceFile(song.id).delete()
+        staged["-edit.txt"]?.copyTo(editFile(song.id), overwrite = true) ?: editFile(song.id).delete()
+        dao.upsert(
+            CustomArtworkEntity(
+                songId = song.id,
+                title = song.title,
+                artist = song.artist,
+                version = System.currentTimeMillis(),
+                replaced = replaced && sourceFile(song.id).exists(),
+                cropLeft = 0f,
+                cropTop = 0f,
+                cropSize = 1f,
+            ),
+        )
+        true
+    }
+
     companion object {
         private const val SOURCE_MAX_PX = 2048
         private const val IMAGE_MAX_PX = 1200
