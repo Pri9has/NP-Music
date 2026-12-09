@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // CI passes its run number so every published build installs over the previous one.
         versionCode = System.getenv("RESONO_VERSION_CODE")?.toIntOrNull() ?: 2
-        versionName = "1.2.0"
+        versionName = "1.3.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -101,6 +101,7 @@ dependencies {
     implementation(libs.androidx.palette.ktx)
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
 }

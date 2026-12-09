@@ -3,6 +3,14 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.3.0] · 2026-12-09
+
+### Added
+- **Update notifications**: N Music checks GitHub for a new release when you open it and
+  every few hours, and shows a notification when one is out. Tap it to download the new APK.
+- **Check for updates** in Settings, under About, with the installed version and build number.
+- An **Update notifications** switch in Settings to turn the background check off.
+
 ## [1.2.0] · 2026-12-09
 
 ### Added

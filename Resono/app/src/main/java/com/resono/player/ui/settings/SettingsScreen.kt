@@ -47,7 +47,9 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,18 +82,28 @@ import com.resono.player.ui.components.SectionHeader
 import com.resono.player.ui.components.rememberArtworkColor
 import com.resono.player.ui.player.BackgroundSheet
 import com.resono.player.ui.theme.toColor
+import com.resono.player.update.AppUpdate
+import com.resono.player.update.UpdateChecker
+import com.resono.player.update.UpdateNotifier
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
-    val container = LocalContext.current.appContainer
+    val context = LocalContext.current
+    val container = context.appContainer
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val scan by container.library.scanState.collectAsStateWithLifecycle()
     val songCount by container.library.songCount.collectAsStateWithLifecycle(initialValue = 0)
     val scope = container.appScope
     var confirmClearHistory by remember { mutableStateOf(false) }
     var backgroundSheet by remember { mutableStateOf(false) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var foundUpdate by remember { mutableStateOf<AppUpdate?>(null) }
+    val uiScope = rememberCoroutineScope()
     val backgrounds by container.settings.backgrounds.collectAsStateWithLifecycle(initialValue = null)
     val playerState by container.player.state.collectAsStateWithLifecycle()
     val currentSongId = playerState.current?.songId
@@ -378,6 +391,65 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 "Local hi-fi music player. Your library never leaves this device.",
             )
         }
+        item {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(enabled = !checkingUpdate) {
+                        checkingUpdate = true
+                        uiScope.launch {
+                            try {
+                                val update = withContext(Dispatchers.IO) { UpdateChecker.findNewer() }
+                                if (update != null) foundUpdate = update else container.events.show("You have the latest version")
+                            } catch (e: IOException) {
+                                container.events.show("Couldn't check for updates. Check your internet connection.")
+                            } finally {
+                                checkingUpdate = false
+                            }
+                        }
+                    }
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(18.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Check for updates", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (checkingUpdate) "Checking…" else "Installed: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (checkingUpdate) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
+        }
+        item {
+            SwitchRow(
+                icon = Icons.Rounded.NotificationsActive,
+                title = "Update notifications",
+                subtitle = "Get a notification when a new version is released",
+                checked = s.updateNotifications,
+            ) { scope.launch { container.settings.setUpdateNotifications(it) } }
+        }
+    }
+
+    foundUpdate?.let { update ->
+        ConfirmDialog(
+            title = "Update available",
+            message = "N Music ${update.label} is ready. Download it now? After it downloads, open the file to install it. " +
+                "Your playlists, lyrics and settings are kept.",
+            confirmLabel = "Download",
+            onDismiss = { foundUpdate = null },
+            onConfirm = {
+                foundUpdate = null
+                try {
+                    context.startActivity(UpdateNotifier.downloadIntent(update))
+                } catch (e: android.content.ActivityNotFoundException) {
+                    container.events.show("No browser found to download the update")
+                }
+            },
+        )
     }
 
     if (backgroundSheet) {

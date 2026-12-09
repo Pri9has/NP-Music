@@ -58,6 +58,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val DOUBLE_TAP_SEEK = booleanPreferencesKey("gesture_double_tap_seek")
         val VOLUME_GESTURE = booleanPreferencesKey("gesture_volume")
         val SEEK_SECONDS = intPreferencesKey("gesture_seek_seconds")
+        val UPDATE_NOTIFICATIONS = booleanPreferencesKey("update_notifications")
 
         val LYRICS_STYLE = stringPreferencesKey("lyrics_style")
         val LYRICS_FONT = stringPreferencesKey("lyrics_font")
@@ -166,6 +167,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             doubleTapSeek = p[Keys.DOUBLE_TAP_SEEK] ?: true,
             volumeGesture = p[Keys.VOLUME_GESTURE] ?: true,
             seekSeconds = (p[Keys.SEEK_SECONDS] ?: 10).let { if (it == 5) 5 else 10 },
+            updateNotifications = p[Keys.UPDATE_NOTIFICATIONS] ?: true,
         )
     }.distinctUntilChanged()
 
@@ -186,6 +188,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setDoubleTapSeek(enabled: Boolean) = store.edit { it[Keys.DOUBLE_TAP_SEEK] = enabled }
     suspend fun setVolumeGesture(enabled: Boolean) = store.edit { it[Keys.VOLUME_GESTURE] = enabled }
     suspend fun setSeekSeconds(seconds: Int) = store.edit { it[Keys.SEEK_SECONDS] = if (seconds == 5) 5 else 10 }
+    suspend fun setUpdateNotifications(enabled: Boolean) = store.edit { it[Keys.UPDATE_NOTIFICATIONS] = enabled }
     suspend fun setPlaybackParameters(speed: Float, pitch: Float) = store.edit {
         it[Keys.SPEED] = speed
         it[Keys.PITCH] = pitch

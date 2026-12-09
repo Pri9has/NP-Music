@@ -1,0 +1,27 @@
+# Compiles and tests pull requests without publishing anything.
+# Releases are only made by build.yml, on pushes to main.
+name: Check
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      # assembleRelease (signed with the debug key here) also runs R8, like the real release build.
+      - name: Build and test
+        working-directory: Resono
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease testDebugUnitTest
