@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**N Music** · Effective date: 10 December 2026 (updated for version 1.7.0)
+**N Music** · Effective date: 11 December 2026 (updated for version 1.8.0)
 
 N Music is a music player for the songs already on your phone. It has no account,
 no ads, no analytics and no crash reporting. The developer does not run a server
@@ -17,6 +17,7 @@ Everything the app keeps is stored in its private storage on your phone:
 - custom album and playlist covers, and how you cropped them
 - equalizer presets and all settings, including your language
 - the photo you pick for the photo theme (a resized copy; the original stays in your gallery)
+- tags you edit and songs or folders you hide (your music files are never changed)
 
 Your music files and their embedded artwork are never changed. Uninstalling the app,
 or clearing its storage in Android settings, deletes all of this.
@@ -49,6 +50,14 @@ website, can see the IP address the request comes from.
 With **Find lyrics automatically** on (in the lyrics settings), this happens when you
 open the lyrics of a song that has none yet. Turn it off and lookups happen only when
 you tap **Search**.
+
+### Cover search
+
+**Find cover online** sends the words in its search box (normally the album and artist name)
+to the [iTunes Search API](https://performance-partners.apple.com/search-api) and to
+[Deezer](https://www.deezer.com), and loads the cover pictures they return. Nothing that
+identifies you is added by the app; like any website, these services can see the IP address
+the request comes from. This happens only when you open **Find cover online**.
 
 ### Music folders
 
@@ -92,7 +101,7 @@ comes from. See [Google's privacy policy](https://policies.google.com/privacy).
 | Permission | Why it is needed |
 |---|---|
 | Music and audio (`READ_MEDIA_AUDIO`, or storage on Android 12 and older) | To find and play the songs on your phone |
-| Internet | Only for the LRCLIB lyrics lookup, the GitHub update check, and ratings and feedback you choose to send |
+| Internet | Only for the LRCLIB lyrics lookup, cover search, the GitHub update check, and ratings and feedback you choose to send |
 | Notifications | To show the playback controls in the notification and on the lock screen, and to tell you when an update is available |
 | Foreground service and wake lock | To keep playing with the screen off |
 

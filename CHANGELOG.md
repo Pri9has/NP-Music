@@ -3,6 +3,34 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.8.0] · 2026-12-11
+
+### Added
+- **Crossfade** (Settings › Now Playing): the end of a song fades into the start of the next.
+  - Choose an overlap from 1 to 12 seconds. The two songs really overlap, with smooth
+    equal-power fades, and the next song's position and lyrics stay exact.
+  - **Keep albums gapless** (on by default): albums played in order still flow without a gap.
+- **Edit tags**: fix a song's title, artist, album, genre, composer, year or track number from
+  its ⋮ menu or the Now Playing menu.
+  - The changes show everywhere in N Music and are saved in backups. Your music files are
+    not changed.
+- **Find cover online**: search the iTunes and Deezer catalogues for an album cover and use it
+  for the song or its whole album. Only the words you search for are sent.
+- **Hide song / Hide folder** in every song menu, for recordings or backups of other apps that
+  Android lists as music. **Settings › Library › Hidden songs** shows them again.
+- The **rating** now appears as a card on Home, some days after you start using N Music and
+  after each update. **Not now** brings it back a few days later.
+
+### Changed
+- ReplayGain now switches exactly where each song starts.
+- Files in apps' private folders (Android/data, Android/obb) and hidden dot-folders no longer
+  join the library.
+
+### Fixed
+- The **Send** button of the feedback page was hidden behind the navigation bar.
+- Choosing a photo for the **photo theme** always said "Couldn't open that picture". Camera
+  photos are now also turned the right way up.
+
 ## [1.7.0] · 2026-12-10
 
 ### Added

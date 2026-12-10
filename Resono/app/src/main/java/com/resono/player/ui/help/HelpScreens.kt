@@ -372,8 +372,14 @@ private val faq = listOf(
         "Settings › Backup & restore saves a backup file. Restore it on the new phone.",
     "How do I add a widget?" to
         "Settings › General › Add a widget, or long-press your home screen and pick N Music.",
+    "Something that isn't music shows up in my library." to
+        "Some apps keep recordings or backups as audio files, and Android lists them as music. Tap ⋮ on it and choose Hide song or Hide folder. Settings › Library › Hidden songs brings them back.",
+    "How do I turn on crossfade?" to
+        "Settings › Now Playing › Crossfade. Choose how many seconds the end of a song overlaps the next one. It works when a song ends by itself; albums played in order stay gapless unless you switch that off.",
+    "Can I fix a song's title, artist or cover?" to
+        "Yes. Tap ⋮ on the song and choose Edit tags, or Find cover online to pick a cover from the iTunes and Deezer catalogues. The changes are kept in N Music; your music files aren't changed.",
     "Is my music or data sent anywhere?" to
-        "No. Your library stays on your phone. Only what you choose to use goes online: lyrics searches, update checks, ratings and feedback. See the Privacy Policy for details.",
+        "No. Your library stays on your phone. Only what you choose to use goes online: lyrics and cover searches, update checks, ratings and feedback. See the Privacy Policy for details.",
 )
 
 @Composable
@@ -420,6 +426,7 @@ private fun privacySections(): List<Pair<String, String>> = listOf(
         t("Your library, playlists, favourites, listening history, lyrics and settings are stored only on your phone. There are no accounts, ads or trackers."),
     "What goes online, and only when you use it" to
         t("Lyrics search: the song's title, artist, album and length go to LRCLIB.\n") +
+            t("Cover search: the words you search for go to the iTunes and Deezer catalogues.\n") +
         t("Update check: N Music reads the public list of N Music releases on GitHub.\n") +
         t("Rating: only the number of stars you choose goes to a Google Form.\n") +
         t("Feedback: your message, the app version, your phone model and, if you add it, your email go to a Google Form.\n") +

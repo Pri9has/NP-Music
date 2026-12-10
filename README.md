@@ -109,12 +109,15 @@
 - **A–Z rail** to jump to any letter, and a **fast-scroll bar** for big libraries
 - Search across titles, artists and albums, and sort by title, artist, album, date or length
 - Recently played, recently added, most played and favourites
+- **Edit tags** (title, artist, album, genre, composer, year, track) without touching your files
+- **Hide** songs or whole folders that aren't music
 
 ### ▶️ Playback
 - Gapless playback, a full queue (play next, reorder, remove) and shuffle and repeat
 - Speed (0.5–2×) and pitch (±12 semitones)
 - Sleep timer with fade-out or "finish this song"
 - **Gestures:** double-tap the cover to skip ±5 or ±10 s, swipe up or down to change the volume
+- **Crossfade** from 1 to 12 seconds with real overlap, and gapless albums kept gapless
 - **ReplayGain:** Track, Album or Smart mode, a pre-amp and clipping protection, for an even loudness across songs
 - Notification, lock-screen, headset and Bluetooth controls, and resume where you left off.
   Add **Favourite, Shuffle or Repeat** buttons to the notification
@@ -153,6 +156,7 @@
 ### ✂️ Covers and playlists
 - **Cover editor** with Crop, Rotate and Perspective tools, 8 aspect ratios and a live preview
 - Custom covers for songs and playlists. Your music files are never modified
+- **Find cover online** in the iTunes and Deezer catalogues, for one song or a whole album
 - Create, rename and reorder playlists, and add songs with a searchable picker
 - Import M3U, M3U8, PLS and WPL playlists, and export to M3U8
 
@@ -199,8 +203,9 @@ N Music has **no ads, no account, no analytics and no tracking**. Everything it 
 (library, playlists, lyrics, covers and settings) stays on your phone.
 
 The app makes only these network requests: the lyrics lookup, which sends the song's
-title, artist, album and duration to [LRCLIB](https://lrclib.net), and the update check, which
-reads the public list of N Music releases on GitHub. Both can be turned off. A star rating or a
+title, artist, album and duration to [LRCLIB](https://lrclib.net), the cover search, which sends
+your search words to iTunes and Deezer, and the update check, which reads the public list of
+N Music releases on GitHub. Both can be turned off. A star rating or a
 feedback message goes to the developer only when you choose to send one.
 Read the full [privacy policy](PRIVACY.md) and the [terms of use](TERMS.md).
 
@@ -266,8 +271,7 @@ NP-Music/
 - [x] Parametric EQ, compressor and reverb
 - [x] APE, WavPack, DSD, AIFF and ALAC on every phone
 - [x] ReplayGain, photo theme, more themes, Bangla and Hindi, in-app help and feedback
-- [ ] Crossfade
-- [ ] Tag editing and online artwork lookup
+- [x] Crossfade, tag editing and online cover lookup
 - [ ] Android Auto and Chromecast
 - [ ] CUE sheets, a 24-bit DSP path and bit-perfect USB DAC output
 
