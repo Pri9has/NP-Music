@@ -372,6 +372,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 if (scan.isScanning) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
             }
         }
+        item { MusicFoldersRow() }
         item {
             NavRow(Icons.Rounded.DeleteSweep, "Clear listening history", "Resets Recently played and Most played") {
                 confirmClearHistory = true
@@ -447,6 +448,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 checked = s.updateNotifications,
             ) { scope.launch { container.settings.setUpdateNotifications(it) } }
         }
+        item { LicencesRow() }
     }
 
     if (backgroundSheet) {

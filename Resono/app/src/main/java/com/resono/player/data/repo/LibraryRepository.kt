@@ -14,7 +14,12 @@ import com.resono.player.data.db.PlayHistoryEntity
 import com.resono.player.data.db.SongEntity
 import com.resono.player.data.db.toGroup
 import com.resono.player.data.db.toSong
+import com.resono.player.data.scanner.FolderScanner
 import com.resono.player.data.scanner.MediaStoreScanner
+import com.resono.player.data.scanner.MusicFolder
+import com.resono.player.data.scanner.MusicFolders
+import com.resono.player.domain.model.ExternalTracks
+import android.net.Uri
 import com.resono.player.domain.model.CollectionType
 import com.resono.player.domain.model.MusicGroup
 import com.resono.player.domain.model.ScanState
@@ -46,6 +51,10 @@ class LibraryRepository(
     private val songDao = db.songDao()
     private val statsDao = db.statsDao()
     private val scanner = MediaStoreScanner(context)
+    private val folderScanner = FolderScanner(context)
+
+    /** Folders the user added for formats Android's media index leaves out. */
+    val musicFolders = MusicFolders(context)
     private val scanMutex = Mutex()
     private val _scanState = MutableStateFlow(ScanState())
     val scanState: StateFlow<ScanState> = _scanState.asStateFlow()
@@ -63,6 +72,28 @@ class LibraryRepository(
     val composers: Flow<List<MusicGroup>> = songDao.observeComposers().asGroups(CollectionType.COMPOSER)
 
     val favoriteIds: Flow<Set<Long>> = statsDao.observeFavoriteIds().map { it.toSet() }
+
+    /** How many songs came from the music folders. */
+    val folderSongCount: Flow<Int> = songDao.observeExternalUris().map { it.size }
+
+    init {
+        // Code that only has a song id (artwork, restored queues) finds music-folder files here.
+        scope.launch {
+            songDao.observeExternalUris().collect { rows -> ExternalTracks.replaceAll(rows.associate { it.id to it.contentUri }) }
+        }
+    }
+
+    /** Adds a folder the user picked and scans it; false if access couldn't be kept. */
+    fun addMusicFolder(tree: Uri): Boolean {
+        if (!musicFolders.add(tree)) return false
+        scope.launch { scan() }
+        return true
+    }
+
+    fun removeMusicFolder(folder: MusicFolder) {
+        musicFolders.remove(folder)
+        scope.launch { scan() }
+    }
 
     fun sortedSongs(sort: SongSort, descending: Boolean): Flow<List<Song>> = songs.map { list ->
         val sorted = when (sort) {
@@ -135,8 +166,13 @@ class LibraryRepository(
         withContext(Dispatchers.IO) {
             _scanState.update { it.copy(isScanning = true, error = null) }
             try {
-                val scanned = scanner.scan()
+                val media = scanner.scan()
                 val existing = songDao.getAll()
+                val folders = musicFolders.folders.value
+                val fromFolders = if (folders.isEmpty()) emptyList() else folderScanner.scan(folders, existing)
+                // A file both indexes know comes from the folder scan, which reads its tags properly.
+                val folderPaths = fromFolders.mapTo(HashSet()) { it.path.lowercase() }
+                val scanned = media.filterNot { it.path.lowercase() in folderPaths } + fromFolders
                 if (scanned.size != existing.size || scanned.toSet() != existing.toSet()) {
                     db.withTransaction {
                         songDao.deleteAll()

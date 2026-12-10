@@ -8,7 +8,11 @@ import com.resono.player.domain.model.CollectionType
 import com.resono.player.domain.model.MusicGroup
 import com.resono.player.domain.model.Song
 
-/** Local cache of MediaStore audio rows. Primary key is the MediaStore _ID. */
+/**
+ * Local cache of the library. MediaStore songs use the MediaStore _ID as key; songs found in
+ * the user's music folders (formats MediaStore doesn't list) have negative ids and a
+ * [contentUri] to play them from.
+ */
 @Entity(
     tableName = "songs",
     indices = [Index("albumId"), Index("artist"), Index("dateAdded"), Index("folder")],
@@ -32,6 +36,8 @@ data class SongEntity(
     val mimeType: String?,
     val sizeBytes: Long,
     val bitrate: Int?,
+    /** Document URI of a music-folder song; null for MediaStore songs. */
+    val contentUri: String? = null,
 )
 
 @Entity(tableName = "favorites")
@@ -133,6 +139,7 @@ fun SongEntity.toSong() = Song(
     mimeType = mimeType,
     sizeBytes = sizeBytes,
     bitrate = bitrate,
+    contentUri = contentUri,
 )
 
 fun GroupRow.toGroup(type: CollectionType): MusicGroup {

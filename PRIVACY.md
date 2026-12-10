@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**N Music** · Effective date: 9 December 2026 (updated for version 1.5.0)
+**N Music** · Effective date: 9 December 2026 (updated for version 1.6.0)
 
 N Music is a music player for the songs already on your phone. It has no account,
 no ads, no analytics and no crash reporting. The developer does not run a server
@@ -47,6 +47,12 @@ website, can see the IP address the request comes from.
 With **Find lyrics automatically** on (in the lyrics settings), this happens when you
 open the lyrics of a song that has none yet. Turn it off and lookups happen only when
 you tap **Search**.
+
+### Music folders
+
+If you add music folders (Settings → Library), the app reads the audio files in the folders
+you picked, using the access Android's folder picker grants. It reads nothing outside them,
+and nothing it reads leaves your phone. Removing a folder gives the access back.
 
 ### Update check
 

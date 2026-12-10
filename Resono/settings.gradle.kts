@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Resono"
 include(":app")
+// FFmpeg decoders for APE, WavPack and ALAC (native code; see ffmpeg/build_ffmpeg.sh).
+include(":ffmpeg")
