@@ -96,8 +96,7 @@ fun PermissionScreen(onGranted: () -> Unit) {
             Text(t("Welcome to N Music"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
             Text(
-                t("N Music plays the music stored on this device. Allow access to your audio files to build your library. ") +
-                    t("Your music library stays on your phone."),
+                t("N Music plays the music stored on this device. Allow access to your audio files to build your library. Your music library stays on your phone."),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

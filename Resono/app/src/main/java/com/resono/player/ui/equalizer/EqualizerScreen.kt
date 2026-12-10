@@ -287,8 +287,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
                     }
                 }
                 Text(
-                    t("All processing runs in N Music's own DSP engine (equalizer → compressor → reverb → stereo → limiter), ") +
-                        t("so it sounds the same on every device and with speakers, wired, USB and Bluetooth outputs."),
+                    t("All processing runs in N Music's own DSP engine (equalizer → compressor → reverb → stereo → limiter), so it sounds the same on every device and with speakers, wired, USB and Bluetooth outputs."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),

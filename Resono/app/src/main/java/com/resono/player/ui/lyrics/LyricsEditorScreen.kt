@@ -125,8 +125,7 @@ fun LyricsEditorScreen(songId: Long, onBack: () -> Unit) {
             actions = { TextButton(onClick = ::save, enabled = loaded && song != null) { Text(t("Save")) } },
         )
         Text(
-            t("Start a line with [mm:ss.xx] to sync it. While the song plays, put the cursor on a line and tap ") +
-                t("Stamp line: it gets the current time and the cursor jumps to the next line."),
+            t("Start a line with [mm:ss.xx] to sync it. While the song plays, put the cursor on a line and tap Stamp line: it gets the current time and the cursor jumps to the next line."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp),

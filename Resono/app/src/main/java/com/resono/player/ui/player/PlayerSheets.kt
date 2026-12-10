@@ -239,8 +239,7 @@ fun AudioInfoSheet(songId: Long, info: AudioPathInfo, device: OutputDevice?, onD
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            t("Android's audio mixer may resample to the device's native rate. This version does not use ") +
-                t("bit-perfect or exclusive USB output, so it never labels playback as bit-perfect."),
+            t("Android's audio mixer may resample to the device's native rate. This version does not use bit-perfect or exclusive USB output, so it never labels playback as bit-perfect."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

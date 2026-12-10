@@ -274,8 +274,7 @@ private fun RestoreChoiceDialog(info: BackupInfo, onDismiss: () -> Unit, onResto
                 }
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    t("Settings replace your current ones. A playlist with the same name is replaced; ") +
-                        t("favourites, history, lyrics and covers are added. Your music files are never changed."),
+                    t("Settings replace your current ones. A playlist with the same name is replaced; favourites, history, lyrics and covers are added. Your music files are never changed."),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )

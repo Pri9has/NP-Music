@@ -39,6 +39,9 @@ class MainActivity : ComponentActivity() {
     private val openRequests = Channel<String>(Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The language may have been changed in Android's own app settings (Android 13+),
+        // which restarts this screen but not the app: reload the text for it.
+        com.resono.player.i18n.I18n.init(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleIntent(intent)

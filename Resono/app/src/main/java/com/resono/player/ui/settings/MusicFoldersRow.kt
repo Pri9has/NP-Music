@@ -71,8 +71,7 @@ internal fun MusicFoldersRow() {
             text = {
                 Column {
                     Text(
-                        t("N Music reads APE, WavPack, DSD (DSF/DFF) and AIFF files in these folders and their subfolders. ") +
-                            t("Other music is found automatically."),
+                        t("N Music reads APE, WavPack, DSD (DSF/DFF) and AIFF files in these folders and their subfolders. Other music is found automatically."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

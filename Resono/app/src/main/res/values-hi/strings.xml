@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home-screen widgets -->
+    <string name="widget_mini_label">मिनी प्लेयर</string>
+    <string name="widget_mini_description">कवर, वेवफ़ॉर्म प्रोग्रेस और प्लेबैक कंट्रोल</string>
+    <string name="widget_vinyl_label">विनाइल स्पिन</string>
+    <string name="widget_vinyl_description">संगीत बजते समय घूमता एक रिकॉर्ड</string>
+    <string name="widget_compact_label">कॉम्पैक्ट</string>
+    <string name="widget_compact_description">एक पंक्ति: कवर, गाना और एक प्ले बटन</string>
+    <string name="widget_cover">एल्बम कवर</string>
+    <string name="widget_open_library">लाइब्रेरी खोलें</string>
+    <string name="widget_play">चलाएँ</string>
+    <string name="widget_pause">रोकें</string>
+    <string name="widget_next">अगला</string>
+    <string name="widget_previous">पिछला</string>
+    <string name="widget_nothing_playing">संगीत चुनने के लिए टैप करें</string>
+    <string name="widget_unknown_title">अज्ञात गाना</string>
+    <string name="widget_unknown_artist">अज्ञात कलाकार</string>
+</resources>
