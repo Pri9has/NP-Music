@@ -46,7 +46,7 @@ internal inline fun sniffHead(input: ExtractorInput, length: Int, test: (ByteArr
     val skip = id3v2Size(first)
     if (skip > 1 shl 24) return false
     val head = peek(input, skip + length)
-    return head.size >= minOf(head.size, 12) && test(head)
+    return test(head)
 }
 
 /** Reads up to [length] bytes, fewer only at the end of the input; returns the count read. */

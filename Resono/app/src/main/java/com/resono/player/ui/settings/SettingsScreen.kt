@@ -448,6 +448,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 checked = s.updateNotifications,
             ) { scope.launch { container.settings.setUpdateNotifications(it) } }
         }
+        item { LicencesRow() }
     }
 
     if (backgroundSheet) {

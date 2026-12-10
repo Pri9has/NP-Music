@@ -37,7 +37,7 @@ Navigation component for Compose.
 
 | Check | Result |
 |---|---|
-| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`, `ReleaseTagTest`, `WidgetPaletteTest`, `SongMatcherTest`, `ParametricEqTest`, `CompressorTest`, `ReverbTest`, `ReleaseNotesTest`, `UpdateSelectionTest`), compiled with Kotlin 2.0.21 | 156/156 pass |
+| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`, `ReleaseTagTest`, `WidgetPaletteTest`, `SongMatcherTest`, `ParametricEqTest`, `CompressorTest`, `ReverbTest`, `ReleaseNotesTest`, `UpdateSelectionTest`, `ContainerFormatsTest`, `DsdAndTagsTest`), compiled with Kotlin 2.0.21 | 176/176 pass |
 | The real `DspAudioProcessor` fed with sine waves and measured | All 15 checks pass (see below) |
 | Syntax check of every source file with the Kotlin 2.0.21 compiler | No syntax errors |
 | Full Android build | Done by the GitHub workflow (`assembleRelease`). The authoring environment has no Android SDK. |
@@ -369,14 +369,22 @@ balance → soft limiter. Everything lives on the **Sound** screen, in three tab
 - ✅ The audio info sheet shows the real decoded codec, sample rate, bit depth (when the
   decoder reports it), channels and bitrate. It also shows the PCM format handed to
   Android, the DSP state and the output device (the confirmed route on Android 13+).
-- ✅ Format support follows the device's platform decoders: MP3, AAC, FLAC, WAV,
-  Ogg Vorbis and Opus work on all supported versions.
-- Some formats need extra work, and the app never claims bit-perfect output:
-  - **ALAC** depends on the device. **APE** and **DSD (DSF/DFF)** are not decoded by
-    Android. Supporting them means building the Media3 FFmpeg extension
-    (`decoder_ffmpeg`, which needs the NDK) and adding `FfmpegAudioRenderer` in
-    `PlaybackService`. Some devices also don't index APE/DSF files in MediaStore,
-    which would need a folder scanner.
+- ✅ MP3, AAC, FLAC, WAV, Ogg Vorbis and Opus use Android's decoders.
+- ✅ **APE, WavPack and ALAC** decode with FFmpeg on every phone. The `:ffmpeg` module is
+  Media3's `decoder_ffmpeg` (1.5.1) with our changes: `audio/x-ape` and `audio/x-wavpack`
+  mappings, the stream parameters passed to those decoders, a trim prefix so seeks inside
+  big frames are exact, fewer buffers for APE, and a fix for output growth when one packet
+  decodes to many frames. CI builds FFmpeg n6.1.2 (decoders `alac ape wavpack` only, LGPL)
+  for arm64-v8a and armeabi-v7a with `ffmpeg/build_ffmpeg.sh` and caches it.
+- ✅ Our extractors (`playback/formats`) read APE, WavPack, DSF/DFF and AIFF/AIFF-C. APE and
+  WavPack packets match FFmpeg's own demuxer byte for byte, checked against real files.
+- ✅ **DSD** is converted in Kotlin (`DsdDecimator`): a 16×decimation-tap Kaiser FIR
+  (~100 dB stop band, flat past 20 kHz) evaluated through per-byte lookup tables, to 32-bit
+  float at 88.2/96 kHz. Ten seconds of stereo DSD64 take about 60 ms on a desktop JVM.
+- ✅ **Music folders** (Settings → Library): document-tree grants, scanned by
+  `FolderScanner`, tags from our APEv2/ID3v2 readers, songs stored with negative ids and a
+  `contentUri` (Room v4). A file both MediaStore and a folder know comes from the folder.
+- Still to do, and the app never claims bit-perfect output:
   - **Bit-perfect USB DAC output** needs Android 14's
     `AudioManager.setPreferredMixerAttributes` (bit-perfect mixer behaviour) and a
     DSP bypass path. Until that exists the app does not claim it.
@@ -407,7 +415,6 @@ Playing.
 | Online lyrics | Done with LRCLIB (free, no API key, community-sourced). Needs the `INTERNET` permission and a network connection. |
 | Online artwork and artist images | MusicBrainz plus Cover Art Archive (free, requires a User-Agent and rate limiting) or a commercial API |
 | Tag editing | A tag library (for example jaudiotagger) and, on Android 11+, a `MediaStore.createWriteRequest` user confirmation for each file |
-| APE, DSD, ALAC everywhere | The Media3 FFmpeg extension built with the NDK |
 | Chromecast | The Google Cast SDK, a receiver app ID and a local HTTP server to stream local files |
 | Android Auto | `MediaLibraryService`, `automotive_app_desc.xml` and Google's review for Auto apps |
 | Bit-perfect USB | Android 14+ and a USB DAC that supports the bit-perfect mixer behaviour |

@@ -117,6 +117,9 @@
 - **Gestures:** double-tap the cover to skip ±5 or ±10 s, swipe up or down to change the volume
 - Notification, lock-screen, headset and Bluetooth controls, and resume where you left off
 - Broken files are skipped instead of stopping the music
+- **Formats:** MP3, AAC/M4A, FLAC, ALAC, WAV, AIFF, Ogg Vorbis, Opus, **APE**, **WavPack** and
+  **DSD (DSF/DFF, DSD64–512)**, on every phone
+- **Music folders** for files your phone's music list leaves out (often APE, WavPack and DSD)
 
 ### 🎚️ Sound: the Resono DSP engine
 - **Graphic EQ:** 10 bands from 31 Hz to 16 kHz, ±12 dB, with 14 presets and your own
@@ -200,12 +203,13 @@ Read the full [privacy policy](PRIVACY.md).
 | UI | Jetpack Compose, Material 3 |
 | Playback | AndroidX Media3 (ExoPlayer and MediaSessionService) |
 | Audio processing | Custom DSP: graphic and parametric biquad EQ, feed-forward compressor, Freeverb-style reverb, stereo width, limiter and FFT analyser |
+| Formats | Media3 extractors plus our own for APE, WavPack, DSF/DFF and AIFF; FFmpeg (LGPL) decodes APE, WavPack and ALAC; DSD is converted to PCM by our own FIR decimator |
 | Storage | Room, DataStore |
 | Images | Coil |
 | Architecture | MVVM with a single source of truth for playback state through a `MediaController` |
 | CI/CD | GitHub Actions: a signed, R8-optimised APK on every release |
 | Widgets | Native App Widgets (RemoteViews) sharing the app's theme and colour maths |
-| Tests | 156 JVM unit tests (DSP filters, compressor and reverb behaviour, release notes and update checks, playlist parsing, lyrics, crop geometry, widget colours, backup song matching and more) |
+| Tests | 176 JVM unit tests (DSP filters, compressor and reverb, DSD conversion, APE/WavPack/AIFF parsing, tags, release notes, playlist parsing, lyrics, crop geometry, widget colours, backup song matching and more) |
 
 ## Build from source
 
@@ -251,10 +255,11 @@ NP-Music/
 - [x] Cover editor and custom playlist covers
 - [x] Home-screen widgets, and backup and restore
 - [x] Parametric EQ, compressor and reverb
+- [x] APE, WavPack, DSD, AIFF and ALAC on every phone
 - [ ] Crossfade and ReplayGain
 - [ ] Tag editing and online artwork lookup
 - [ ] Android Auto and Chromecast
-- [ ] APE, DSD and ALAC on every device
+- [ ] CUE sheets, a 24-bit DSP path and bit-perfect USB DAC output
 
 Have an idea? [Open a feature request](https://github.com/Pri9has/NP-Music/issues/new?template=feature_request.yml).
 
@@ -265,6 +270,7 @@ Bug reports, ideas and pull requests are welcome. Please read [CONTRIBUTING.md](
 ## Acknowledgements
 
 - [LRCLIB](https://lrclib.net) for the free, community-run lyrics database
+- [FFmpeg](https://ffmpeg.org) (LGPL 2.1+) for the APE, WavPack and ALAC decoders
 - [AndroidX Media3](https://developer.android.com/media/media3), [Jetpack Compose](https://developer.android.com/compose), [Room](https://developer.android.com/training/data-storage/room) and [Coil](https://coil-kt.github.io/coil/)
 
 ## License
@@ -274,3 +280,7 @@ Copyright © 2026 Pri9has. All rights reserved.
 The source code is public so you can read it, learn from it and contribute. You may
 **not** redistribute the app, publish it under another name or sell it without written
 permission. See [LICENSE](LICENSE) for the full terms.
+
+The app includes open-source components under their own licences, listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): notably FFmpeg (GNU LGPL 2.1 or later),
+built unmodified from source by [Resono/ffmpeg/build_ffmpeg.sh](Resono/ffmpeg/build_ffmpeg.sh).
