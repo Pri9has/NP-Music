@@ -13,49 +13,77 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.resono.player.MainActivity
 import com.resono.player.R
 
-/** Shows the "update available" notification. Tapping it downloads the new APK in the browser. */
+/**
+ * The "update available" notification from the background check. It lists the highlights;
+ * tapping it opens N Music with the update dialog and the full notes.
+ */
 object UpdateNotifier {
+    const val PREFS = "app_updates"
     private const val CHANNEL_ID = "app_updates"
     private const val NOTIFICATION_ID = 4201
-    private const val PREFS = "app_updates"
     private const val KEY_NOTIFIED_BUILD = "notified_build"
 
     /** Opens the APK link; the browser downloads it and Android offers to install it. */
     fun downloadIntent(update: AppUpdate): Intent =
         Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** Notifies once per release, so background checks don't repeat the same notification. */
+    /** Notifies once per release, and not at all about a release the update dialog already showed. */
     fun notifyOnce(context: Context, update: AppUpdate) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getInt(KEY_NOTIFIED_BUILD, 0) >= update.build) return
         if (show(context, update)) prefs.edit().putInt(KEY_NOTIFIED_BUILD, update.build).apply()
     }
 
+    /** The update dialog showed [build]: no notification for it, and any open one goes away. */
+    fun markShown(context: Context, build: Int) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_NOTIFIED_BUILD, 0) < build) prefs.edit().putInt(KEY_NOTIFIED_BUILD, build).apply()
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    }
+
     @SuppressLint("MissingPermission") // checked in canNotify()
     private fun show(context: Context, update: AppUpdate): Boolean {
         if (!canNotify(context)) return false
         createChannel(context)
+        val open = PendingIntent.getActivity(
+            context,
+            REQUEST_OPEN,
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_SHOW_UPDATE)
+                .putExtra(MainActivity.EXTRA_SHOW_UPDATE, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val download = PendingIntent.getActivity(
             context,
             update.build,
             downloadIntent(update),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val highlights = update.notes.flatMap { it.highlights(3) }.distinct().take(3)
+        val summary = if (highlights.isEmpty()) "Tap to see what's new." else highlights.joinToString(", ")
+        val details = buildString {
+            if (highlights.isEmpty()) {
+                append("Improvements and bug fixes.")
+            } else {
+                append("What's new:")
+                highlights.forEach { append("\n• ").append(it) }
+            }
+            append("\n\nTap to see all changes and update. Your playlists, lyrics and settings are kept.")
+        }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.media3_notification_small_icon)
-            .setContentTitle("N Music update available")
-            .setContentText("Version ${update.label} is ready. Tap to download.")
-            .setStyle(
-                NotificationCompat.BigTextStyle().bigText(
-                    "Version ${update.label} is ready. Tap to download, then open the file to install it. " +
-                        "Your playlists, lyrics and settings are kept.",
-                ),
-            )
-            .setContentIntent(download)
+            .setContentTitle("N Music ${update.versionLabel} is available")
+            .setContentText(summary)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(details))
+            .setContentIntent(open)
+            .addAction(0, "Download", download)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
@@ -77,4 +105,7 @@ object UpdateNotifier {
         }
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }
+
+    private const val REQUEST_OPEN = 4202
+    private const val ACTION_SHOW_UPDATE = "com.resono.player.SHOW_UPDATE"
 }

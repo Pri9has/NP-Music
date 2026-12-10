@@ -53,12 +53,15 @@ class BiquadCoefficients(
             )
         }
 
-        /** Low shelf with slope S = 1. */
-        fun lowShelf(sampleRate: Double, frequency: Double, gainDb: Double): BiquadCoefficients {
+        /** Shelf Q of 1/√2: the RBJ slope S = 1, the gentlest shelf without overshoot. */
+        const val SHELF_Q = 0.7071067811865476
+
+        /** Low shelf; [q] sets the slope (larger is steeper and adds a little overshoot). */
+        fun lowShelf(sampleRate: Double, frequency: Double, gainDb: Double, q: Double = SHELF_Q): BiquadCoefficients {
             val a = 10.0.pow(gainDb / 40.0)
             val w0 = 2.0 * PI * frequency / sampleRate
             val cosW = cos(w0)
-            val alpha = sin(w0) / 2.0 * sqrt(2.0)
+            val alpha = sin(w0) / (2.0 * q)
             val sqrtA2 = 2.0 * sqrt(a) * alpha
             val a0 = (a + 1) + (a - 1) * cosW + sqrtA2
             return BiquadCoefficients(
@@ -70,12 +73,12 @@ class BiquadCoefficients(
             )
         }
 
-        /** High shelf with slope S = 1. */
-        fun highShelf(sampleRate: Double, frequency: Double, gainDb: Double): BiquadCoefficients {
+        /** High shelf; [q] sets the slope. */
+        fun highShelf(sampleRate: Double, frequency: Double, gainDb: Double, q: Double = SHELF_Q): BiquadCoefficients {
             val a = 10.0.pow(gainDb / 40.0)
             val w0 = 2.0 * PI * frequency / sampleRate
             val cosW = cos(w0)
-            val alpha = sin(w0) / 2.0 * sqrt(2.0)
+            val alpha = sin(w0) / (2.0 * q)
             val sqrtA2 = 2.0 * sqrt(a) * alpha
             val a0 = (a + 1) - (a - 1) * cosW + sqrtA2
             return BiquadCoefficients(
@@ -84,6 +87,36 @@ class BiquadCoefficients(
                 b2 = a * ((a + 1) + (a - 1) * cosW - sqrtA2) / a0,
                 a1 = 2 * ((a - 1) - (a + 1) * cosW) / a0,
                 a2 = ((a + 1) - (a - 1) * cosW - sqrtA2) / a0,
+            )
+        }
+
+        /** Low cut (high-pass, 12 dB/octave). Q = 1/√2 is Butterworth: −3 dB at [frequency], no bump. */
+        fun highPass(sampleRate: Double, frequency: Double, q: Double): BiquadCoefficients {
+            val w0 = 2.0 * PI * frequency / sampleRate
+            val cosW = cos(w0)
+            val alpha = sin(w0) / (2.0 * q)
+            val a0 = 1.0 + alpha
+            return BiquadCoefficients(
+                b0 = (1.0 + cosW) / 2.0 / a0,
+                b1 = -(1.0 + cosW) / a0,
+                b2 = (1.0 + cosW) / 2.0 / a0,
+                a1 = -2.0 * cosW / a0,
+                a2 = (1.0 - alpha) / a0,
+            )
+        }
+
+        /** High cut (low-pass, 12 dB/octave). */
+        fun lowPass(sampleRate: Double, frequency: Double, q: Double): BiquadCoefficients {
+            val w0 = 2.0 * PI * frequency / sampleRate
+            val cosW = cos(w0)
+            val alpha = sin(w0) / (2.0 * q)
+            val a0 = 1.0 + alpha
+            return BiquadCoefficients(
+                b0 = (1.0 - cosW) / 2.0 / a0,
+                b1 = (1.0 - cosW) / a0,
+                b2 = (1.0 - cosW) / 2.0 / a0,
+                a1 = -2.0 * cosW / a0,
+                a2 = (1.0 - alpha) / a0,
             )
         }
     }
@@ -101,10 +134,24 @@ class DspParams(
     /** 0 = mono image, 1 = original, 2 = extra wide (mid/side processing). */
     val stereoWidth: Float,
     val mono: Boolean,
+    /** Which equalizer shapes the sound: the 10 graphic bands or the parametric bands. */
+    val eqMode: EqMode = EqMode.GRAPHIC,
+    val parametric: List<ParametricBand> = emptyList(),
+    val compressor: CompressorParams = CompressorParams(),
+    val reverb: ReverbParams = ReverbParams(),
 ) {
+    /** True when the active equalizer leaves the sound unchanged. */
+    val eqIsFlat: Boolean
+        get() = when (eqMode) {
+            EqMode.GRAPHIC -> bandGainsDb.all { abs(it) < MIN_GAIN_DB }
+            EqMode.PARAMETRIC -> parametric.none { it.isEffective }
+        }
+
     val isNeutral: Boolean
         get() = !enabled || (
-            bandGainsDb.all { abs(it) < MIN_GAIN_DB } &&
+            eqIsFlat &&
+                !compressor.enabled &&
+                !reverb.isAudible &&
                 abs(preampDb) < MIN_GAIN_DB &&
                 abs(bassDb) < MIN_GAIN_DB &&
                 abs(trebleDb) < MIN_GAIN_DB &&
@@ -130,8 +177,15 @@ object EqDesign {
     const val TREBLE_SHELF_HZ = 6000.0
     const val MAX_GAIN_DB = 12f
 
-    /** Number of filter slots: ten peaking bands plus bass and treble shelves. */
-    const val SLOT_COUNT = BAND_COUNT + 2
+    /** Index of the first parametric band's slot (after the graphic bands and the two tone shelves). */
+    const val PARAMETRIC_SLOT = BAND_COUNT + 2
+
+    /**
+     * Number of filter slots: ten graphic bands, bass and treble shelves, then the
+     * parametric bands. Only one equalizer is active at a time; the other's slots are
+     * identity filters, which the audio thread skips.
+     */
+    const val SLOT_COUNT = PARAMETRIC_SLOT + ParametricEq.MAX_BANDS
 
     /**
      * One filter per slot, with [BiquadCoefficients.IDENTITY] for inactive slots.
@@ -144,11 +198,17 @@ object EqDesign {
         if (!params.enabled || sampleRate <= 0) return slots
         val fs = sampleRate.toDouble()
         val nyquistGuard = fs * 0.45
-        for (i in 0 until BAND_COUNT) {
-            val gain = params.bandGainsDb.getOrNull(i) ?: 0f
-            val f = BAND_FREQUENCIES[i]
-            if (abs(gain) >= DspParams.MIN_GAIN_DB && f < nyquistGuard) {
-                slots[i] = BiquadCoefficients.peaking(fs, f, BAND_Q, gain.toDouble())
+        if (params.eqMode == EqMode.GRAPHIC) {
+            for (i in 0 until BAND_COUNT) {
+                val gain = params.bandGainsDb.getOrNull(i) ?: 0f
+                val f = BAND_FREQUENCIES[i]
+                if (abs(gain) >= DspParams.MIN_GAIN_DB && f < nyquistGuard) {
+                    slots[i] = BiquadCoefficients.peaking(fs, f, BAND_Q, gain.toDouble())
+                }
+            }
+        } else {
+            params.parametric.take(ParametricEq.MAX_BANDS).forEachIndexed { i, band ->
+                ParametricEq.design(band, fs)?.let { slots[PARAMETRIC_SLOT + i] = it }
             }
         }
         if (abs(params.bassDb) >= DspParams.MIN_GAIN_DB) {

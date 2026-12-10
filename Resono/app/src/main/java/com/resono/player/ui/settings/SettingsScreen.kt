@@ -82,12 +82,7 @@ import com.resono.player.ui.components.SectionHeader
 import com.resono.player.ui.components.rememberArtworkColor
 import com.resono.player.ui.player.BackgroundSheet
 import com.resono.player.ui.theme.toColor
-import com.resono.player.update.AppUpdate
-import com.resono.player.update.UpdateChecker
-import com.resono.player.update.UpdateNotifier
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.IOException
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -102,7 +97,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
     var confirmClearHistory by remember { mutableStateOf(false) }
     var backgroundSheet by remember { mutableStateOf(false) }
     var checkingUpdate by remember { mutableStateOf(false) }
-    var foundUpdate by remember { mutableStateOf<AppUpdate?>(null) }
+    val availableUpdate by container.updates.available.collectAsStateWithLifecycle()
     val uiScope = rememberCoroutineScope()
     val backgrounds by container.settings.backgrounds.collectAsStateWithLifecycle(initialValue = null)
     val playerState by container.player.state.collectAsStateWithLifecycle()
@@ -405,8 +400,8 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                         checkingUpdate = true
                         uiScope.launch {
                             try {
-                                val update = withContext(Dispatchers.IO) { UpdateChecker.findNewer() }
-                                if (update != null) foundUpdate = update else container.events.show("You have the latest version")
+                                val update = container.updates.checkNow()
+                                if (update != null) container.updates.show(update) else container.events.show("You have the latest version")
                             } catch (e: IOException) {
                                 container.events.show("Couldn't check for updates. Check your internet connection.")
                             } finally {
@@ -420,42 +415,38 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Check for updates", style = MaterialTheme.typography.bodyLarge)
+                    val waiting = availableUpdate
+                    Text(if (waiting != null) "Update available" else "Check for updates", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (checkingUpdate) "Checking…" else "Installed: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                        when {
+                            checkingUpdate -> "Checking…"
+                            waiting != null -> "Version ${waiting.versionLabel} is ready · tap to see what's new"
+                            else -> "Installed: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
+                        },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (waiting != null && !checkingUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (checkingUpdate) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                if (checkingUpdate) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                } else if (availableUpdate != null) {
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
             }
         }
         item {
             SwitchRow(
                 icon = Icons.Rounded.NotificationsActive,
                 title = "Update notifications",
-                subtitle = "Get a notification when a new version is released",
+                subtitle = "When a new version is out, show what's new when you open the app, and notify you",
                 checked = s.updateNotifications,
             ) { scope.launch { container.settings.setUpdateNotifications(it) } }
         }
-    }
-
-    foundUpdate?.let { update ->
-        ConfirmDialog(
-            title = "Update available",
-            message = "N Music ${update.label} is ready. Download it now? After it downloads, open the file to install it. " +
-                "Your playlists, lyrics and settings are kept.",
-            confirmLabel = "Download",
-            onDismiss = { foundUpdate = null },
-            onConfirm = {
-                foundUpdate = null
-                try {
-                    context.startActivity(UpdateNotifier.downloadIntent(update))
-                } catch (e: android.content.ActivityNotFoundException) {
-                    container.events.show("No browser found to download the update")
-                }
-            },
-        )
     }
 
     if (backgroundSheet) {

@@ -4,7 +4,7 @@ N Music (code name Resono, the name used inside the source code) is a local musi
 product: the name, icon, layout and code are new, and it shares no assets or code with
 Poweramp.
 
-**This build:** version 1.4.1. Phases 1–3 are complete, the core of Phase 4 is done,
+**This build:** version 1.5.0. Phases 1–3 are complete, the core of Phase 4 is done,
 and synced lyrics (from Phase 5), five Now Playing display modes, an advanced cover
 crop editor, A–Z song navigation with a fast-scroll bar, per-mode Now Playing
 backgrounds, playback gestures, custom playlist covers and an in-playlist song
@@ -37,7 +37,7 @@ Navigation component for Compose.
 
 | Check | Result |
 |---|---|
-| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`, `ReleaseTagTest`, `WidgetPaletteTest`, `SongMatcherTest`), compiled with Kotlin 2.0.21 | 110/110 pass |
+| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`, `ReleaseTagTest`, `WidgetPaletteTest`, `SongMatcherTest`, `ParametricEqTest`, `CompressorTest`, `ReverbTest`, `ReleaseNotesTest`, `UpdateSelectionTest`), compiled with Kotlin 2.0.21 | 156/156 pass |
 | The real `DspAudioProcessor` fed with sine waves and measured | All 15 checks pass (see below) |
 | Syntax check of every source file with the Kotlin 2.0.21 compiler | No syntax errors |
 | Full Android build | Done by the GitHub workflow (`assembleRelease`). The authoring environment has no Android SDK. |
@@ -211,17 +211,50 @@ tone never wraps around.
 
 ### C. Equalizer and D. Effects (Resono DSP engine)
 The DSP runs inside ExoPlayer's audio sink, so it works the same on every device and
-every output. The phone's own effects are not used.
-- ✅ 10-band graphic EQ at 31 Hz – 16 kHz, ±12 dB (RBJ peaking biquads, octave Q)
-- ✅ Live response curve computed from the exact filters in use
+every output. The phone's own effects are not used. The chain is
+preamp → equalizer + tone shelves → compressor → reverb → stereo width / mono →
+balance → soft limiter. Everything lives on the **Sound** screen, in three tabs
+(Equalizer · Compressor · Reverb), with a dot on each tab whose effect is on.
+
+**Equalizer**
+- ✅ 10-band graphic EQ at 31 Hz – 16 kHz, ±12 dB (RBJ peaking biquads, octave Q),
+  14 built-in presets plus Custom; save and delete your own
+- ✅ **Parametric EQ** (switch Graphic / Parametric): up to 8 bands, each a Bell,
+  Low shelf, High shelf, Low cut or High cut (12 dB/oct, Butterworth at Q 0.71);
+  20 Hz – 20 kHz, ±15 dB, Q 0.3 – 12. Drag numbered points on the curve (frequency and
+  gain), tap empty space to add a band, double-tap a point to flatten it; the band
+  editor has filter-shape icons, sliders with semitone / fine nudges, and bypass and
+  remove. 7 tuned presets (each with a preamp that keeps its peak below 0 dB, unit-
+  tested) plus saved presets of your own
+- ✅ Both curves are computed from the exact filters in use and drawn over a **live
+  spectrum** (64 log-spaced bands, +3 dB/oct display tilt) that is only analysed while
+  the screen is open and music plays
 - ✅ Preamp, bass shelf (120 Hz) and treble shelf (6 kHz)
-- ✅ Balance, stereo width (mid/side, 0–200 %) and mono mix
+
+**Compressor**
+- ✅ Stereo-linked feed-forward compressor: threshold, ratio (1:1 – 20:1), attack
+  (0.1 – 100 ms), release (10 – 1000 ms), soft knee (0 – 12 dB), and automatic or manual
+  makeup gain. Gain is smoothed in dB with separate attack and release ("smooth
+  branching" detector)
+- ✅ Live transfer graph (curve, 1:1 line, threshold, knee, a dot following the music)
+  and a gain-reduction meter fed from the audio thread
+- ✅ Presets: Gentle, Punchy, Night mode, Voice, Loudness
+
+**Reverb**
+- ✅ Freeverb-style stereo reverb (8 damped combs + 4 all-passes per side, delays scaled
+  to the sample rate) with amount, room size (decay 0.6 – 5 s), damping, pre-delay
+  (0 – 120 ms) and width; a low cut on the reverb input keeps the bass tight
+- ✅ A drawing of the reverb's shape: dry sound, pre-delay, early echoes and the tail
+  with its decay time (high frequencies fade faster as damping rises)
+- ✅ Presets: Small room, Studio, Hall, Plate, Cathedral
+
+**Engine**
+- ✅ Balance, stereo width (mid/side, 0–200 %) and mono mix (on the Reverb tab)
 - ✅ Soft limiter, transparent below −1 dBFS
-- ✅ Ramped gain changes and fixed filter slots, so moving a control does not click
-- ✅ 14 built-in presets plus Custom; save and delete your own presets; reset
-- 🔜 Phase 4b: 20/32-band mode and a parametric EQ (the biquad engine already supports
-  arbitrary bands)
-- 🔜 Phase 4b: reverb and dynamic range compression
+- ✅ Ramped gain changes and fixed filter slots, so moving a control does not click;
+  idle slots are skipped. Compressor and reverb fade out when switched off and their
+  tails finish before processing stops
+- 🔜 20/32-band graphic mode
 
 ### G. Dynamic Cover Art (real-time visualiser)
 - ✅ The album artwork is shown through five vertical panels whose heights follow five

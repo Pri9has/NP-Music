@@ -7,6 +7,7 @@ import coil.ImageLoaderFactory
 import com.resono.player.audio.AudioEffectsRepository
 import com.resono.player.audio.AudioInfoRepository
 import com.resono.player.audio.dsp.AudioClock
+import com.resono.player.audio.dsp.DspMeters
 import com.resono.player.audio.dsp.SpectrumAnalyzer
 import com.resono.player.data.backup.BackupManager
 import com.resono.player.data.artwork.ArtworkFetcher
@@ -27,6 +28,7 @@ import com.resono.player.data.repo.settingsStore
 import com.resono.player.playback.AppEvents
 import com.resono.player.playback.PlayerConnection
 import com.resono.player.playback.SleepTimer
+import com.resono.player.update.UpdateManager
 import com.resono.player.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,10 +54,12 @@ class AppContainer(app: Application) {
     val audioInfo = AudioInfoRepository()
     val spectrum = SpectrumAnalyzer()
     val audioClock = AudioClock()
+    val dspMeters = DspMeters()
     val sleepTimer = SleepTimer()
     val events = AppEvents()
     val player = PlayerConnection(app, appScope)
     val widgets = WidgetUpdater(app, settings, customArtwork, appScope)
+    val updates = UpdateManager(app, settings, appScope)
     val backup = BackupManager(app, database, app.settingsStore, app.audioEffectsStore, effects, playlists, playlistCovers, customArtwork)
 }
 

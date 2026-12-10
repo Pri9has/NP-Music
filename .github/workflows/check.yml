@@ -16,6 +16,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Each release's notes come from CHANGELOG.md and appear in the app's update dialog.
+      - name: Release notes
+        run: |
+          version=$(grep -oP 'versionName\s*=\s*"\K[^"]+' Resono/app/build.gradle.kts)
+          python3 .github/scripts/release_notes.py check "$version"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

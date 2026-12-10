@@ -26,6 +26,9 @@ jobs:
       - name: Read version
         id: version
         run: echo "name=$(grep -oP 'versionName\s*=\s*"\K[^"]+' Resono/app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+      # The app's update dialog shows these notes, so every release carries them.
+      - name: Release notes
+        run: python3 .github/scripts/release_notes.py body "${{ steps.version.outputs.name }}" "${{ github.repository }}" > release-body.md
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -66,10 +69,7 @@ jobs:
         with:
           tag_name: v${{ steps.version.outputs.name }}-build.${{ github.run_number }}
           name: N Music v${{ steps.version.outputs.name }} (build ${{ github.run_number }})
-          body: |
-            Download **N-Music.apk** below and install it (Android 8.0 or newer).
-
-            What's new: see the [changelog](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md).
+          body_path: release-body.md
           files: N-Music.apk
           make_latest: true
       - name: Publish error report
