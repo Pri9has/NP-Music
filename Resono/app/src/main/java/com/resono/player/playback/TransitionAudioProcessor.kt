@@ -183,9 +183,12 @@ class TransitionAudioProcessor(private val clock: AudioClock) : BaseAudioProcess
     }
 
     override fun onQueueEndOfStream() {
-        // Keep the held-back end for the next song when it can be mixed in; otherwise
-        // (the last song, or a next song in another sample rate) let it fade out on its own.
-        if (tailFrames == 0 || (switchPending && nextCompatible)) return
+        // The sink drains its processors at every song change, twice: once before switching
+        // to the new song and once more when it re-syncs its clock to it. Keep the held-back end
+        // through both while it waits to be mixed in; otherwise (the last song, or a next song
+        // in another sample rate) let it fade out on its own.
+        val mixWaiting = mixPosition < mixLength
+        if (tailFrames == 0 || mixWaiting || (switchPending && nextCompatible)) return
         val ch = inputAudioFormat.channelCount
         val isFloat = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
         val out = replaceOutputBuffer(tailFrames * ch * (if (isFloat) 4 else 2))
