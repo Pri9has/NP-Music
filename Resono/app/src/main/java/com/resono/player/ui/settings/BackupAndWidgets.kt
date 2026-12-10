@@ -215,7 +215,7 @@ private fun BackupInfo.summary(): String = buildList {
     counts[BackupPart.COVERS]?.takeIf { it > 0 }?.let { add(plural(it, "cover", "covers")) }
 }.ifEmpty { listOf("settings") }.joinToString(", ")
 
-private fun plural(n: Int, one: String, many: String) = if (one == "song") pluralSongs(n) else "$n ${if (n == 1) t(one) else t(many)}"
+private fun plural(n: Int, one: String, many: String) = if (one == "song") com.resono.player.util.pluralSongs(n) else "$n ${if (n == 1) t(one) else t(many)}"
 
 private fun countLabel(part: BackupPart, n: Int): String? = when (part) {
     BackupPart.SETTINGS -> null
