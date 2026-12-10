@@ -379,36 +379,36 @@ private fun FaqItem(index: Int, question: String, answer: String) {
 
 private fun privacySections(): List<Pair<String, String>> = listOf(
     "Your music stays on your phone" to
-        "Your library, playlists, favourites, listening history, lyrics and settings are stored only on your phone. There are no accounts, ads or trackers.",
+        t("Your library, playlists, favourites, listening history, lyrics and settings are stored only on your phone. There are no accounts, ads or trackers."),
     "What goes online, and only when you use it" to
-        "Lyrics search: the song's title, artist, album and length go to LRCLIB.\n" +
-        "Update check: N Music reads the public list of N Music releases on GitHub.\n" +
-        "Rating: only the number of stars you choose goes to a Google Form.\n" +
-        "Feedback: your message, the app version, your phone model and, if you add it, your email go to a Google Form.\n" +
-        "Like any website, these services can see your internet address.",
+        t("Lyrics search: the song's title, artist, album and length go to LRCLIB.\n") +
+        t("Update check: N Music reads the public list of N Music releases on GitHub.\n") +
+        t("Rating: only the number of stars you choose goes to a Google Form.\n") +
+        t("Feedback: your message, the app version, your phone model and, if you add it, your email go to a Google Form.\n") +
+        t("Like any website, these services can see your internet address."),
     "Permissions" to
-        "Music and audio: to find and play your music.\n" +
-        "Notifications: for playback controls and update messages.\n" +
-        "Music folders: N Music reads only the folders you pick.",
+        t("Music and audio: to find and play your music.\n") +
+        t("Notifications: for playback controls and update messages.\n") +
+        t("Music folders: N Music reads only the folders you pick."),
     "Questions" to
-        "Use Settings › Help › Send feedback. The full policy is on GitHub.",
+        t("Use Settings › Help › Send feedback. The full policy is on GitHub."),
 )
 
 private fun termsSections(): List<Pair<String, String>> = listOf(
     "Using N Music" to
-        "N Music is free to use on your own devices for listening to your own music.",
+        t("N Music is free to use on your own devices for listening to your own music."),
     "Ownership" to
-        "N Music is © 2026 Pri9has. All rights reserved. You may not sell N Music, publish it under another name or share changed copies without written permission.",
+        t("N Music is © 2026 Pri9has. All rights reserved. You may not sell N Music, publish it under another name or share changed copies without written permission."),
     "Your music" to
-        "N Music doesn't provide music. You are responsible for having the right to play the files on your phone.",
+        t("N Music doesn't provide music. You are responsible for having the right to play the files on your phone."),
     "Lyrics" to
-        "Lyrics come from the LRCLIB community or from you. They may contain mistakes and belong to their owners.",
+        t("Lyrics come from the LRCLIB community or from you. They may contain mistakes and belong to their owners."),
     "Open-source parts" to
-        "N Music includes open-source components, such as FFmpeg (GNU LGPL) and AndroidX Media3 (Apache 2.0), under their own licences. See Settings › About › Open-source licences.",
+        t("N Music includes open-source components, such as FFmpeg (GNU LGPL) and AndroidX Media3 (Apache 2.0), under their own licences. See Settings › About › Open-source licences."),
     "No warranty" to
-        "N Music is provided as it is, without any warranty. Keep a backup of your music and playlists; we can't be responsible for lost data.",
+        t("N Music is provided as it is, without any warranty. Keep a backup of your music and playlists; we can't be responsible for lost data."),
     "Changes" to
-        "These terms may change with new versions of the app. The current terms are always on GitHub.",
+        t("These terms may change with new versions of the app. The current terms are always on GitHub."),
 )
 
 @Composable

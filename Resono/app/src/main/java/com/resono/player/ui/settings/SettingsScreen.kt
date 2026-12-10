@@ -109,7 +109,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
             Text(
-                "Settings",
+                t("Settings"),
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier
                     .statusBarsPadding()
@@ -122,10 +122,10 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         item { NotificationsRow(s) }
         item { WidgetsRow() }
 
-        item { SectionHeader("Appearance") }
+        item { SectionHeader(t("Appearance")) }
         item {
             Text(
-                "Theme",
+                t("Theme"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, bottom = 8.dp),
@@ -144,7 +144,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         }
         item {
             Text(
-                "Accent colour",
+                t("Accent colour"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp),
@@ -162,9 +162,9 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             if (accentLocked) {
                 Text(
                     when {
-                        s.dynamicColor -> "Accent follows your wallpaper while dynamic colour is on."
+                        s.dynamicColor -> t("Accent follows your wallpaper while dynamic colour is on.")
                         s.theme == ThemeStyle.PHOTO -> t("The accent comes from your photo.")
-                        else -> "Minimal Black uses a monochrome accent."
+                        else -> t("Minimal Black uses a monochrome accent.")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -176,17 +176,17 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             item {
                 SwitchRow(
                     icon = Icons.Rounded.Palette,
-                    title = "Dynamic colour",
-                    subtitle = "Use colours from your wallpaper (Android 12+)",
+                    title = t("Dynamic colour"),
+                    subtitle = t("Use colours from your wallpaper (Android 12+)"),
                     checked = s.dynamicColor,
                 ) { scope.launch { container.settings.setDynamicColor(it) } }
             }
         }
 
-        item { SectionHeader("Now Playing") }
+        item { SectionHeader(t("Now Playing")) }
         item {
             Text(
-                "Display mode",
+                t("Display mode"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 8.dp),
@@ -203,7 +203,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                     FilterChip(
                         selected = s.nowPlayingMode == mode,
                         onClick = { scope.launch { container.settings.setNowPlayingMode(mode) } },
-                        label = { Text(mode.label) },
+                        label = { Text(t(mode.label)) },
                     )
                 }
             }
@@ -211,8 +211,8 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         item {
             SwitchRow(
                 icon = Icons.Rounded.VisibilityOff,
-                title = "Auto Hide Player Interface",
-                subtitle = "In the lyrics modes, song info and playback controls fade out after 2 seconds without touches and return when you touch the screen",
+                title = t("Auto Hide Player Interface"),
+                subtitle = t("In the lyrics modes, song info and playback controls fade out after 2 seconds without touches and return when you touch the screen"),
                 checked = s.autoHideControls,
             ) { scope.launch { container.settings.setAutoHideControls(it) } }
         }
@@ -220,18 +220,18 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             val customised = backgrounds?.count { !it.value.isOriginal } ?: 0
             NavRow(
                 Icons.Rounded.Palette,
-                "Now Playing background",
+                t("Now Playing background"),
                 when (customised) {
-                    0 -> "Original for every display mode · Dark, White, Solid or Gradient per mode"
-                    1 -> "Custom background on 1 display mode"
-                    else -> "Custom backgrounds on $customised display modes"
+                    0 -> t("Original for every display mode · Dark, White, Solid or Gradient per mode")
+                    1 -> t("Custom background on 1 display mode")
+                    else -> t("Custom backgrounds on {0} display modes", customised)
                 },
             ) { backgroundSheet = true }
         }
         if (s.nowPlayingMode.dynamic) {
             item {
                 Text(
-                    "Visualization style",
+                    t("Visualization style"),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 8.dp),
@@ -256,7 +256,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             }
             item {
                 Text(
-                    s.coverStyle.description,
+                    t(s.coverStyle.description),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 20.dp, top = 8.dp),
@@ -265,7 +265,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             if (s.coverStyle == CoverStyle.GLOW) {
                 item {
                     Text(
-                        "Glow colour",
+                        t("Glow colour"),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
@@ -277,7 +277,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                             FilterChip(
                                 selected = s.glowColor == option,
                                 onClick = { scope.launch { container.settings.setGlowColor(option) } },
-                                label = { Text(option.label) },
+                                label = { Text(t(option.label)) },
                                 leadingIcon = {
                                     Box(
                                         Modifier
@@ -293,50 +293,50 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         }
 
         item {
-            NavRow(Icons.Rounded.MusicNote, "Lyrics Style Settings", "Style, fonts, colours, glow, animation and lock screen lyrics", onOpenLyrics)
+            NavRow(Icons.Rounded.MusicNote, t("Lyrics Style Settings"), t("Style, fonts, colours, glow, animation and lock screen lyrics"), onOpenLyrics)
         }
         item { ReplayGainRows(s) }
 
-        item { SectionHeader("Playback") }
+        item { SectionHeader(t("Playback")) }
         item {
-            NavRow(Icons.Rounded.Equalizer, "Equalizer & effects", "10-band EQ, tone, stereo, tempo and pitch", onOpenEqualizer)
+            NavRow(Icons.Rounded.Equalizer, t("Equalizer & effects"), t("10-band EQ, tone, stereo, tempo and pitch"), onOpenEqualizer)
         }
         item {
             SwitchRow(
                 icon = Icons.Rounded.Headphones,
-                title = "Pause when headphones disconnect",
-                subtitle = "Stops playback through the speaker when a wired or Bluetooth device disconnects",
+                title = t("Pause when headphones disconnect"),
+                subtitle = t("Stops playback through the speaker when a wired or Bluetooth device disconnects"),
                 checked = s.pauseOnDisconnect,
             ) { scope.launch { container.settings.setPauseOnDisconnect(it) } }
         }
         item {
             InfoRow(
                 Icons.Rounded.Info,
-                "Gapless playback",
-                "Always on. Encoder delay and padding are trimmed using gapless metadata (LAME/iTunes tags in MP3 and AAC); lossless formats are gapless by nature.",
+                t("Gapless playback"),
+                t("Always on. Encoder delay and padding are trimmed using gapless metadata (LAME/iTunes tags in MP3 and AAC); lossless formats are gapless by nature."),
             )
         }
 
-        item { SectionHeader("Playback Gesture Settings") }
+        item { SectionHeader(t("Playback Gesture Settings")) }
         item {
             SwitchRow(
                 icon = Icons.Rounded.TouchApp,
-                title = "Double Tap to Seek",
-                subtitle = "On the player, double-tap the right side of the cover to skip forward, the left side to skip back",
+                title = t("Double Tap to Seek"),
+                subtitle = t("On the player, double-tap the right side of the cover to skip forward, the left side to skip back"),
                 checked = s.doubleTapSeek,
             ) { scope.launch { container.settings.setDoubleTapSeek(it) } }
         }
         item {
             SwitchRow(
                 icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                title = "Volume Gesture",
-                subtitle = "Swipe up or down on the cover to change the volume",
+                title = t("Volume Gesture"),
+                subtitle = t("Swipe up or down on the cover to change the volume"),
                 checked = s.volumeGesture,
             ) { scope.launch { container.settings.setVolumeGesture(it) } }
         }
         item {
             Text(
-                "Seek Duration",
+                t("Seek Duration"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (s.doubleTapSeek) 1f else 0.5f),
                 modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 8.dp),
@@ -349,27 +349,27 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                         selected = s.seekSeconds == seconds,
                         enabled = s.doubleTapSeek,
                         onClick = { scope.launch { container.settings.setSeekSeconds(seconds) } },
-                        label = { Text("$seconds seconds") },
+                        label = { Text(t("{0} seconds", seconds)) },
                     )
                 }
             }
         }
         item {
             Text(
-                "Gestures work on the cover, so lyrics keep their own taps and scrolling (Lyrics Only mode has no gestures). Both can be on together.",
+                t("Gestures work on the cover, so lyrics keep their own taps and scrolling (Lyrics Only mode has no gestures). Both can be on together."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
             )
         }
 
-        item { SectionHeader("Library") }
+        item { SectionHeader(t("Library")) }
         item {
             val detail = when {
-                scan.isScanning -> "Scanning…"
+                scan.isScanning -> t("Scanning…")
                 scan.error != null -> scan.error!!
-                scan.lastScanAt > 0 -> "$songCount songs • last scan ${DateUtils.getRelativeTimeSpanString(scan.lastScanAt)}"
-                else -> "$songCount songs"
+                scan.lastScanAt > 0 -> t("{0} songs • last scan {1}", songCount, DateUtils.getRelativeTimeSpanString(scan.lastScanAt))
+                else -> t("{0} songs", songCount)
             }
             Row(
                 Modifier
@@ -381,7 +381,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 Icon(Icons.Rounded.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Rescan library", style = MaterialTheme.typography.bodyLarge)
+                    Text(t("Rescan library"), style = MaterialTheme.typography.bodyLarge)
                     Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (scan.isScanning) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
@@ -389,23 +389,23 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         }
         item { MusicFoldersRow() }
         item {
-            NavRow(Icons.Rounded.DeleteSweep, "Clear listening history", "Resets Recently played and Most played") {
+            NavRow(Icons.Rounded.DeleteSweep, t("Clear listening history"), t("Resets Recently played and Most played")) {
                 confirmClearHistory = true
             }
         }
 
-        item { SectionHeader("Backup & restore") }
+        item { SectionHeader(t("Backup & restore")) }
         item { BackupRows() }
 
         item { SectionHeader(t("Help")) }
         item { HelpRows() }
 
-        item { SectionHeader("About") }
+        item { SectionHeader(t("About")) }
         item {
             InfoRow(
                 Icons.Rounded.Info,
-                "N Music ${BuildConfig.VERSION_NAME}",
-                "Local hi-fi music player. Your library never leaves this device.",
+                t("N Music {0}", BuildConfig.VERSION_NAME),
+                t("Local hi-fi music player. Your library never leaves this device."),
             )
         }
         item {
@@ -417,9 +417,9 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                         uiScope.launch {
                             try {
                                 val update = container.updates.checkNow()
-                                if (update != null) container.updates.show(update) else container.events.show("You have the latest version")
+                                if (update != null) container.updates.show(update) else container.events.show(t("You have the latest version"))
                             } catch (e: IOException) {
-                                container.events.show("Couldn't check for updates. Check your internet connection.")
+                                container.events.show(t("Couldn't check for updates. Check your internet connection."))
                             } finally {
                                 checkingUpdate = false
                             }
@@ -432,12 +432,12 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
                     val waiting = availableUpdate
-                    Text(if (waiting != null) "Update available" else "Check for updates", style = MaterialTheme.typography.bodyLarge)
+                    Text(if (waiting != null) t("Update available") else t("Check for updates"), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         when {
-                            checkingUpdate -> "Checking…"
-                            waiting != null -> "Version ${waiting.versionLabel} is ready · tap to see what's new"
-                            else -> "Installed: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
+                            checkingUpdate -> t("Checking…")
+                            waiting != null -> t("Version {0} is ready · tap to see what's new", waiting.versionLabel)
+                            else -> t("Installed: {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (waiting != null && !checkingUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -458,8 +458,8 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         item {
             SwitchRow(
                 icon = Icons.Rounded.NotificationsActive,
-                title = "Update notifications",
-                subtitle = "When a new version is out, show what's new when you open the app, and notify you",
+                title = t("Update notifications"),
+                subtitle = t("When a new version is out, show what's new when you open the app, and notify you"),
                 checked = s.updateNotifications,
             ) { scope.launch { container.settings.setUpdateNotifications(it) } }
         }
@@ -477,15 +477,15 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
     }
     if (confirmClearHistory) {
         ConfirmDialog(
-            title = "Clear listening history?",
-            message = "Recently played and Most played will start fresh. Favorites and playlists are kept.",
-            confirmLabel = "Clear",
+            title = t("Clear listening history?"),
+            message = t("Recently played and Most played will start fresh. Favorites and playlists are kept."),
+            confirmLabel = t("Clear"),
             onDismiss = { confirmClearHistory = false },
             onConfirm = {
                 confirmClearHistory = false
                 scope.launch {
                     container.library.clearHistory()
-                    container.events.show("Listening history cleared")
+                    container.events.show(t("Listening history cleared"))
                 }
             },
         )
@@ -540,11 +540,11 @@ private fun ThemeSwatch(theme: ThemeStyle, selected: Boolean, onClick: () -> Uni
                         .size(22.dp)
                         .background(accent, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp)) }
+                ) { Icon(Icons.Rounded.Check, contentDescription = t("Selected"), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp)) }
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(theme.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t(theme.label), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -560,7 +560,7 @@ private fun AccentDot(accent: AccentColor, selected: Boolean, enabled: Boolean, 
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Icon(Icons.Rounded.Check, contentDescription = accent.label, tint = Color(0xFF16120A), modifier = Modifier.size(18.dp))
+        if (selected) Icon(Icons.Rounded.Check, contentDescription = t(accent.label), tint = Color(0xFF16120A), modifier = Modifier.size(18.dp))
     }
 }
 
@@ -670,7 +670,7 @@ private fun CoverStyleCard(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                style.label + if (style == CoverStyle.ARTWORK) " ★" else "",
+                t(style.label) + if (style == CoverStyle.ARTWORK) " ★" else "",
                 style = MaterialTheme.typography.labelLarge,
                 color = if (selected) scheme.primary else scheme.onSurface,
             )

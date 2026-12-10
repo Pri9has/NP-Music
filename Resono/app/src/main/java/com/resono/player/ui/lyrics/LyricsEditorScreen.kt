@@ -1,5 +1,6 @@
 package com.resono.player.ui.lyrics
 
+import com.resono.player.i18n.t
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -90,10 +91,10 @@ fun LyricsEditorScreen(songId: Long, onBack: () -> Unit) {
             if (value.text.isBlank()) {
                 container.lyrics.delete(songId)
             } else {
-                val newSource = if (source == null || source == LyricsRepository.SOURCE_MANUAL) LyricsRepository.SOURCE_MANUAL else "Edited"
+                val newSource = if (source == null || source == LyricsRepository.SOURCE_MANUAL) LyricsRepository.SOURCE_MANUAL else t("Edited")
                 container.lyrics.save(s, value.text, newSource)
             }
-            container.events.show("Lyrics saved")
+            container.events.show(t("Lyrics saved"))
             onBack()
         }
     }
@@ -119,13 +120,13 @@ fun LyricsEditorScreen(songId: Long, onBack: () -> Unit) {
             .imePadding(),
     ) {
         BackTopBar(
-            title = song?.title ?: "Lyrics",
+            title = song?.title ?: t("Lyrics"),
             onBack = { if (dirty) confirmDiscard = true else onBack() },
-            actions = { TextButton(onClick = ::save, enabled = loaded && song != null) { Text("Save") } },
+            actions = { TextButton(onClick = ::save, enabled = loaded && song != null) { Text(t("Save")) } },
         )
         Text(
-            "Start a line with [mm:ss.xx] to sync it. While the song plays, put the cursor on a line and tap " +
-                "Stamp line: it gets the current time and the cursor jumps to the next line.",
+            t("Start a line with [mm:ss.xx] to sync it. While the song plays, put the cursor on a line and tap ") +
+                t("Stamp line: it gets the current time and the cursor jumps to the next line."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -140,20 +141,20 @@ fun LyricsEditorScreen(songId: Long, onBack: () -> Unit) {
             FilledTonalButton(onClick = ::stampLine, enabled = isThisSongPlaying) {
                 Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Stamp line")
+                Text(t("Stamp line"))
             }
             IconButton(onClick = { player.seekTo((player.livePositionMs() - 5_000).coerceAtLeast(0)) }, enabled = isThisSongPlaying) {
-                Icon(Icons.Rounded.Replay5, contentDescription = "Back 5 seconds")
+                Icon(Icons.Rounded.Replay5, contentDescription = t("Back 5 seconds"))
             }
             IconButton(onClick = player::togglePlayPause, enabled = isThisSongPlaying) {
                 Icon(
                     if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (playerState.isPlaying) "Pause" else "Play",
+                    contentDescription = if (playerState.isPlaying) t("Pause") else t("Play"),
                 )
             }
             Spacer(Modifier.weight(1f))
             Text(
-                if (isThisSongPlaying) formatDuration(live.value) else "Play this song to stamp times",
+                if (isThisSongPlaying) formatDuration(live.value) else t("Play this song to stamp times"),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -161,7 +162,7 @@ fun LyricsEditorScreen(songId: Long, onBack: () -> Unit) {
         OutlinedTextField(
             value = value,
             onValueChange = { value = it },
-            placeholder = { Text("[00:12.30] First line\n[00:15.80] Second line\n\nor paste plain lyrics") },
+            placeholder = { Text(t("[00:12.30] First line\n[00:15.80] Second line\n\nor paste plain lyrics")) },
             textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, lineHeight = 22.sp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -172,9 +173,9 @@ fun LyricsEditorScreen(songId: Long, onBack: () -> Unit) {
 
     if (confirmDiscard) {
         ConfirmDialog(
-            title = "Discard changes?",
-            message = "Your edits to these lyrics will be lost.",
-            confirmLabel = "Discard",
+            title = t("Discard changes?"),
+            message = t("Your edits to these lyrics will be lost."),
+            confirmLabel = t("Discard"),
             onDismiss = { confirmDiscard = false },
             onConfirm = {
                 confirmDiscard = false

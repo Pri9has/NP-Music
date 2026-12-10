@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.i18n.t
 import android.content.Context
 import android.media.AudioManager
 import androidx.compose.animation.AnimatedVisibility
@@ -235,7 +236,7 @@ internal fun BoxScope.VolumeIndicator(volume: VolumeController) {
                     volume.level < 0.5f -> Icons.AutoMirrored.Rounded.VolumeDown
                     else -> Icons.AutoMirrored.Rounded.VolumeUp
                 },
-                contentDescription = "Volume",
+                contentDescription = t("Volume"),
                 tint = scheme.onSurface,
                 modifier = Modifier.size(22.dp),
             )
@@ -280,7 +281,7 @@ internal fun SeekFeedbackOverlay(feedback: SeekFeedback?, onFinished: () -> Unit
                     modifier = Modifier.size(34.dp),
                 )
                 Text(
-                    "${shown.seconds} seconds",
+                    t("{0} seconds", shown.seconds),
                     style = MaterialTheme.typography.labelLarge,
                     color = scheme.onSurface,
                 )

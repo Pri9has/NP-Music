@@ -1,5 +1,6 @@
 package com.resono.player.ui.library
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,7 @@ fun CollectionScreen(type: CollectionType, key: String, onBack: () -> Unit) {
     val list = songs
 
     val title = when (type) {
-        CollectionType.ALBUM -> list?.firstOrNull()?.album ?: "Album"
+        CollectionType.ALBUM -> list?.firstOrNull()?.album ?: t("Album")
         CollectionType.FOLDER -> key.trimEnd('/').substringAfterLast('/').ifEmpty { key }
         CollectionType.ARTIST, CollectionType.GENRE, CollectionType.COMPOSER -> key
         else -> type.title
@@ -103,11 +104,11 @@ fun CollectionScreen(type: CollectionType, key: String, onBack: () -> Unit) {
                 Box(Modifier.height(320.dp)) {
                     EmptyState(
                         Icons.Rounded.LibraryMusic,
-                        "Nothing here yet",
+                        t("Nothing here yet"),
                         when (type) {
-                            CollectionType.FAVORITES -> "Tap the heart on any song to add it to your favorites."
-                            CollectionType.RECENTLY_PLAYED, CollectionType.MOST_PLAYED -> "Play some music and it will show up here."
-                            else -> "No songs match."
+                            CollectionType.FAVORITES -> t("Tap the heart on any song to add it to your favorites.")
+                            CollectionType.RECENTLY_PLAYED, CollectionType.MOST_PLAYED -> t("Play some music and it will show up here.")
+                            else -> t("No songs match.")
                         },
                     )
                 }
@@ -141,20 +142,20 @@ private fun CollectionHeader(
             .statusBarsPadding(),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("Back")) }
             Spacer(Modifier.weight(1f))
             Box {
                 IconButton(onClick = { menu = true }, enabled = songs.isNotEmpty()) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "More")
+                    Icon(Icons.Rounded.MoreVert, contentDescription = t("More"))
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Add all to queue") },
+                        text = { Text(t("Add all to queue")) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
                         onClick = { menu = false; actions.addToQueue(songs) },
                     )
                     DropdownMenuItem(
-                        text = { Text("Add all to playlist") },
+                        text = { Text(t("Add all to playlist")) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
                         onClick = { menu = false; actions.addToPlaylist(songs) },
                     )
@@ -203,12 +204,12 @@ private fun CollectionHeader(
                     Button(onClick = { actions.play(songs, 0) }) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Play")
+                        Text(t("Play"))
                     }
                     FilledTonalButton(onClick = { actions.shuffle(songs) }) {
                         Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Shuffle")
+                        Text(t("Shuffle"))
                     }
                 }
             }

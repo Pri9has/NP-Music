@@ -1,5 +1,6 @@
 package com.resono.player.ui.search
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -121,7 +122,7 @@ fun SearchScreen() {
 
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Search",
+            t("Search"),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier
                 .statusBarsPadding()
@@ -134,7 +135,7 @@ fun SearchScreen() {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .focusRequester(focusRequester),
-            placeholder = { Text("Songs, albums or artists") },
+            placeholder = { Text(t("Songs, albums or artists")) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = {
                 if (query.text.isNotEmpty()) {
@@ -142,7 +143,7 @@ fun SearchScreen() {
                         vm.clear()
                         focusRequester.requestFocus()
                         keyboard?.show()
-                    }) { Icon(Icons.Rounded.Close, contentDescription = "Clear search") }
+                    }) { Icon(Icons.Rounded.Close, contentDescription = t("Clear search")) }
                 }
             },
             singleLine = true,
@@ -159,13 +160,13 @@ fun SearchScreen() {
         when {
             query.text.isBlank() -> EmptyState(
                 Icons.Rounded.Search,
-                "Find anything",
-                "Search your library by title, artist or album.",
+                t("Find anything"),
+                t("Search your library by title, artist or album."),
             )
             results.query.isNotEmpty() && results.isEmpty -> EmptyState(
                 Icons.Rounded.SearchOff,
-                "No results",
-                "Nothing matches “${query.text.trim()}”.",
+                t("No results"),
+                t("Nothing matches “{0}”.", query.text.trim()),
             )
             else -> LazyColumn(
                 state = listState,
@@ -175,7 +176,7 @@ fun SearchScreen() {
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
                 if (results.artists.isNotEmpty()) {
-                    item(key = "h_artists") { SectionHeader("Artists") }
+                    item(key = "h_artists") { SectionHeader(t("Artists")) }
                     items(results.artists.take(5), key = { "artist:${it.key}" }) { artist ->
                         GroupRow(artist, onClick = {
                             dismissKeyboard()
@@ -184,7 +185,7 @@ fun SearchScreen() {
                     }
                 }
                 if (results.albums.isNotEmpty()) {
-                    item(key = "h_albums") { SectionHeader("Albums") }
+                    item(key = "h_albums") { SectionHeader(t("Albums")) }
                     item(key = "albums") {
                         LazyRow(contentPadding = PaddingValues(horizontal = 14.dp)) {
                             items(results.albums, key = { it.key }) { album ->
@@ -197,7 +198,7 @@ fun SearchScreen() {
                     }
                 }
                 if (results.songs.isNotEmpty()) {
-                    item(key = "h_songs") { SectionHeader("Songs") }
+                    item(key = "h_songs") { SectionHeader(t("Songs")) }
                     itemsIndexed(results.songs, key = { _, s -> "song:${s.id}" }) { index, song ->
                         SongRow(song, onClick = {
                             dismissKeyboard()

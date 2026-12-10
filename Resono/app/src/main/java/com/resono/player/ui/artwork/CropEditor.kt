@@ -1,5 +1,6 @@
 package com.resono.player.ui.artwork
 
+import com.resono.player.i18n.t
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -181,24 +182,24 @@ fun CropEditor(
             // Top bar: cancel · quick turn · output size · preview · more · confirm.
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onCancel(changed) }, enabled = !saving) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Cancel")
+                    Icon(Icons.Rounded.Close, contentDescription = t("Cancel"))
                 }
                 Spacer(Modifier.weight(1f))
                 val current = edit
                 val bitmap = source
                 if (current != null && bitmap != null) {
                     IconButton(onClick = { update(turned(current, bitmap, clockwise = true)) }) {
-                        Icon(Icons.Rounded.RotateRight, contentDescription = "Turn 90 degrees")
+                        Icon(Icons.Rounded.RotateRight, contentDescription = t("Turn 90 degrees"))
                     }
                     val (w, h) = CropGeometry.outputSize(current.crop, bitmap.width, bitmap.height)
                     Text("$w × $h", style = MaterialTheme.typography.titleSmall)
                 }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { preview = true }, enabled = edit != null) {
-                    Icon(Icons.Rounded.Visibility, contentDescription = "Preview")
+                    Icon(Icons.Rounded.Visibility, contentDescription = t("Preview"))
                 }
                 Box {
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "More options") }
+                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = t("More options")) }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         menu.forEach { item ->
                             DropdownMenuItem(
@@ -209,7 +210,7 @@ fun CropEditor(
                         }
                         if (current != null && bitmap != null) {
                             DropdownMenuItem(
-                                text = { Text("Reset edits") },
+                                text = { Text(t("Reset edits")) },
                                 leadingIcon = { Icon(Icons.Rounded.RestartAlt, contentDescription = null) },
                                 onClick = {
                                     menuOpen = false
@@ -223,7 +224,7 @@ fun CropEditor(
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) }
                 } else {
                     IconButton(onClick = { edit?.let(onConfirm) }, enabled = edit != null && (changed || confirmAlwaysEnabled)) {
-                        Icon(Icons.Rounded.Check, contentDescription = "Save", tint = if (edit != null && (changed || confirmAlwaysEnabled)) scheme.primary else scheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.Check, contentDescription = t("Save"), tint = if (edit != null && (changed || confirmAlwaysEnabled)) scheme.primary else scheme.onSurfaceVariant)
                     }
                 }
             }
@@ -244,7 +245,7 @@ fun CropEditor(
                         Text(emptyMessage, color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center)
                         if (onPickImage != null) {
                             Spacer(Modifier.height(16.dp))
-                            Button(onClick = onPickImage) { Text("Choose image") }
+                            Button(onClick = onPickImage) { Text(t("Choose image")) }
                         }
                     }
                     current != null -> CropCanvas(
@@ -359,7 +360,7 @@ private fun CropCanvas(bitmap: Bitmap, edit: CropEdit, onEdit: (CropEdit) -> Uni
         Canvas(
             Modifier
                 .fillMaxSize()
-                .semantics { contentDescription = "Crop area. Drag inside to move, drag the corners or edges to resize." }
+                .semantics { contentDescription = t("Crop area. Drag inside to move, drag the corners or edges to resize.") }
                 .pointerInput(bitmap) {
                     val touch = 26.dp.toPx().toDouble()
                     awaitEachGesture {
@@ -469,7 +470,7 @@ private fun StraightenRuler(
         value = edit.straighten.toFloat(),
         range = -CropGeometry.MAX_STRAIGHTEN.toFloat()..CropGeometry.MAX_STRAIGHTEN.toFloat(),
         suffix = "°",
-        label = "Straighten",
+        label = t("Straighten"),
         onDragStart = { setBase(edit.crop) },
         onDragEnd = { setBase(null) },
         onChange = { v ->
@@ -495,7 +496,7 @@ private fun PerspectiveTools(
             value = ((if (vertical) edit.perspectiveV else edit.perspectiveH) * 30).toFloat(),
             range = -30f..30f,
             suffix = "",
-            label = if (vertical) "Vertical" else "Horizontal",
+            label = if (vertical) t("Vertical") else t("Horizontal"),
             onDragStart = { setBase(edit.crop) },
             onDragEnd = { setBase(null) },
             onChange = { v ->
@@ -509,8 +510,8 @@ private fun PerspectiveTools(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         ) {
-            ToolChip("Vertical", selected = vertical, icon = null) { vertical = true }
-            ToolChip("Horizontal", selected = !vertical, icon = null) { vertical = false }
+            ToolChip(t("Vertical"), selected = vertical, icon = null) { vertical = true }
+            ToolChip(t("Horizontal"), selected = !vertical, icon = null) { vertical = false }
         }
     }
 }
@@ -544,7 +545,7 @@ private fun Ruler(
             Modifier
                 .fillMaxWidth()
                 .height(46.dp)
-                .semantics { contentDescription = "$label ruler" }
+                .semantics { contentDescription = t("{0} ruler", label) }
                 .pointerInput(range) {
                     detectTapGestures(onDoubleTap = {
                         start()
@@ -640,7 +641,7 @@ private fun AspectRow(selected: AspectPreset, onSelect: (AspectPreset) -> Unit) 
                     else -> RatioGlyph(preset.ratio ?: 1.0, tint)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(preset.label, style = MaterialTheme.typography.labelSmall, color = tint)
+                Text(t(preset.label), style = MaterialTheme.typography.labelSmall, color = tint)
             }
         }
     }
@@ -668,10 +669,10 @@ private fun RotateRow(onTurnLeft: () -> Unit, onTurnRight: () -> Unit, onFlipH: 
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        ToolButton("Turn left", Icons.Rounded.RotateLeft, 0f, onTurnLeft)
-        ToolButton("Turn right", Icons.Rounded.RotateRight, 0f, onTurnRight)
-        ToolButton("Flip across", Icons.Rounded.Flip, 0f, onFlipH)
-        ToolButton("Flip down", Icons.Rounded.Flip, 90f, onFlipV)
+        ToolButton(t("Turn left"), Icons.Rounded.RotateLeft, 0f, onTurnLeft)
+        ToolButton(t("Turn right"), Icons.Rounded.RotateRight, 0f, onTurnRight)
+        ToolButton(t("Flip across"), Icons.Rounded.Flip, 0f, onFlipH)
+        ToolButton(t("Flip down"), Icons.Rounded.Flip, 90f, onFlipV)
     }
 }
 
@@ -721,19 +722,19 @@ private fun TabBar(selected: EditorTab, onSelect: (EditorTab) -> Unit) {
             .border(1.dp, scheme.onSurface.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
             .padding(5.dp),
     ) {
-        EditorTab.entries.forEach { t ->
-            val isSelected = t == selected
+        EditorTab.entries.forEach { tab ->
+            val isSelected = tab == selected
             Box(
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
                     .background(if (isSelected) scheme.onSurface.copy(alpha = 0.12f) else Color.Transparent)
-                    .clickable { onSelect(t) }
+                    .clickable { onSelect(tab) }
                     .padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    t.label,
+                    t(tab.label),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
@@ -759,7 +760,7 @@ private fun ResultPreview(bitmap: Bitmap, edit: CropEdit, slots: List<CropPrevie
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-            Text("Preview", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text(t("Preview"), style = MaterialTheme.typography.titleMedium, color = Color.White)
             Text("$ow × $oh", style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.7f))
             Spacer(Modifier.height(16.dp))
             val img = image
@@ -776,7 +777,7 @@ private fun ResultPreview(bitmap: Bitmap, edit: CropEdit, slots: List<CropPrevie
                 if (img == null) {
                     CircularProgressIndicator(Modifier.size(28.dp), color = Color.White)
                 } else {
-                    Image(img, contentDescription = "Result", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    Image(img, contentDescription = t("Result"), modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 }
             }
             if (img != null && slots.isNotEmpty()) {
@@ -800,8 +801,8 @@ private fun ResultPreview(bitmap: Bitmap, edit: CropEdit, slots: List<CropPrevie
                 }
             }
             Spacer(Modifier.height(28.dp))
-            OutlinedButton(onClick = onClose) { Text("Back to editing", color = Color.White) }
-            TextButton(onClick = onClose) { Text("Tap anywhere to close", color = Color.White.copy(alpha = 0.6f)) }
+            OutlinedButton(onClick = onClose) { Text(t("Back to editing"), color = Color.White) }
+            TextButton(onClick = onClose) { Text(t("Tap anywhere to close"), color = Color.White.copy(alpha = 0.6f)) }
         }
     }
 }

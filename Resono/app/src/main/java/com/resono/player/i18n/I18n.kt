@@ -70,7 +70,7 @@ object I18n {
         emptyMap()
     }
 
-    fun lookup(english: String): String = table[english] ?: english
+    fun lookup(english: String): String = translate(table, english)
 }
 
 /**
@@ -80,7 +80,5 @@ object I18n {
 fun t(english: String, vararg args: Any?): String {
     val text = I18n.lookup(english)
     if (args.isEmpty()) return text
-    var out = text
-    args.forEachIndexed { i, arg -> out = out.replace("{$i}", arg.toString()) }
-    return out
+    return fill(text, args)
 }

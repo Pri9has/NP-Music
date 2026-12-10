@@ -1,5 +1,6 @@
 package com.resono.player.playback
 
+import com.resono.player.i18n.t
 import android.content.ComponentName
 import android.content.Context
 import androidx.core.content.ContextCompat
@@ -158,8 +159,8 @@ class PlayerConnection(
         val current = item?.let {
             NowPlaying(
                 songId = it.mediaId.toLongOrNull() ?: -1L,
-                title = md?.title?.toString() ?: "Unknown title",
-                artist = md?.artist?.toString() ?: "Unknown artist",
+                title = md?.title?.toString() ?: t("Unknown title"),
+                artist = md?.artist?.toString() ?: t("Unknown artist"),
                 album = md?.albumTitle?.toString().orEmpty(),
                 albumId = md?.extras?.getLong(EXTRA_ALBUM_ID, -1L) ?: -1L,
             )
@@ -197,8 +198,8 @@ class PlayerConnection(
             entries += QueueEntry(
                 index = i,
                 songId = item.mediaId.toLongOrNull() ?: -1L,
-                title = item.mediaMetadata.title?.toString() ?: "Unknown title",
-                artist = item.mediaMetadata.artist?.toString() ?: "Unknown artist",
+                title = item.mediaMetadata.title?.toString() ?: t("Unknown title"),
+                artist = item.mediaMetadata.artist?.toString() ?: t("Unknown artist"),
             )
             i = timeline.getNextWindowIndex(i, Player.REPEAT_MODE_OFF, shuffle)
         }

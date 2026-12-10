@@ -1,5 +1,6 @@
 package com.resono.player.ui.lyrics
 
+import com.resono.player.i18n.t
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -171,9 +172,9 @@ fun LyricsPage(
         scope.launch {
             try {
                 container.lyrics.importFile(s, uri)
-                container.events.show("Lyrics imported")
+                container.events.show(t("Lyrics imported"))
             } catch (e: Exception) {
-                container.events.show(e.message ?: "Couldn't import the file")
+                container.events.show(e.message ?: t("Couldn't import the file"))
             }
         }
     }
@@ -225,16 +226,16 @@ fun LyricsPage(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (lyrics != null) {
                 Text(
-                    lyrics.source + if (!lyrics.parsed.synced) " · not synced" else "",
+                    lyrics.source + if (!lyrics.parsed.synced) t(" · not synced") else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Lyrics options") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = t("Lyrics options")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Search online") },
+                        text = { Text(t("Search online")) },
                         leadingIcon = { Icon(Icons.Rounded.Search, null) },
                         onClick = {
                             menu = false
@@ -242,31 +243,31 @@ fun LyricsPage(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text(if (lyrics == null) "Write lyrics" else "Edit lyrics") },
+                        text = { Text(if (lyrics == null) t("Write lyrics") else t("Edit lyrics")) },
                         leadingIcon = { Icon(Icons.Rounded.Edit, null) },
                         onClick = { menu = false; onOpenEditor(songId) },
                     )
                     if (lyrics?.parsed?.synced == true) {
                         DropdownMenuItem(
-                            text = { Text("Adjust timing") },
+                            text = { Text(t("Adjust timing")) },
                             leadingIcon = { Icon(Icons.Rounded.Timer, null) },
                             onClick = { menu = false; sheet = LyricsSheet.TIMING },
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Import .lrc file") },
+                        text = { Text(t("Import .lrc file")) },
                         leadingIcon = { Icon(Icons.Rounded.FolderOpen, null) },
                         onClick = { menu = false; importLauncher.launch(arrayOf("*/*")) },
                     )
                     DropdownMenuItem(
-                        text = { Text("Lyrics style settings") },
+                        text = { Text(t("Lyrics style settings")) },
                         leadingIcon = { Icon(Icons.Rounded.Palette, null) },
                         onClick = { menu = false; onOpenStudio() },
                     )
                     if (lyrics != null) {
                         HorizontalDivider()
                         DropdownMenuItem(
-                            text = { Text("Delete lyrics") },
+                            text = { Text(t("Delete lyrics")) },
                             leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                             onClick = { menu = false; confirmDelete = true },
                         )
@@ -296,7 +297,7 @@ fun LyricsPage(
                     sheet = null
                     scope.launch {
                         container.lyrics.saveCandidate(s, candidate)
-                        container.events.show("Lyrics saved")
+                        container.events.show(t("Lyrics saved"))
                     }
                 },
                 onDismiss = { sheet = null },
@@ -306,9 +307,9 @@ fun LyricsPage(
     }
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Delete lyrics?",
-            message = "The saved lyrics for this song are removed. You can add them again any time.",
-            confirmLabel = "Delete",
+            title = t("Delete lyrics?"),
+            message = t("The saved lyrics for this song are removed. You can add them again any time."),
+            confirmLabel = t("Delete"),
             onDismiss = { confirmDelete = false },
             onConfirm = {
                 confirmDelete = false
@@ -347,29 +348,29 @@ private fun NoLyrics(
             SearchUi.Searching -> {
                 CircularProgressIndicator()
                 Spacer(Modifier.height(16.dp))
-                Text("Looking for lyrics…", color = scheme.onSurfaceVariant)
+                Text(t("Looking for lyrics…"), color = scheme.onSurfaceVariant)
             }
             is SearchUi.Choices -> {
-                Text("Which one matches this song?", style = MaterialTheme.typography.titleMedium)
+                Text(t("Which one matches this song?"), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(Modifier.heightIn(max = roomForList)) {
                     items(state.candidates, key = { it.id }) { CandidateRow(it, onClick = { onPick(it) }) }
                 }
-                TextButton(onClick = onWrite) { Text("None of these, write my own") }
+                TextButton(onClick = onWrite) { Text(t("None of these, write my own")) }
             }
             else -> {
                 Text(
                     when (state) {
-                        SearchUi.NotFound -> "No lyrics found online for this song"
+                        SearchUi.NotFound -> t("No lyrics found online for this song")
                         is SearchUi.Failed -> state.message
-                        else -> "No lyrics yet"
+                        else -> t("No lyrics yet")
                     },
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Search online, write them yourself or import an .lrc file.",
+                    t("Search online, write them yourself or import an .lrc file."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -380,16 +381,16 @@ private fun NoLyrics(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         when (state) {
-                            SearchUi.NotFound -> "Search with other words"
-                            is SearchUi.Failed -> "Try again"
-                            else -> "Search online"
+                            SearchUi.NotFound -> t("Search with other words")
+                            is SearchUi.Failed -> t("Try again")
+                            else -> t("Search online")
                         },
                     )
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onWrite) { Text("Write") }
-                    OutlinedButton(onClick = onImport) { Text("Import .lrc") }
+                    OutlinedButton(onClick = onWrite) { Text(t("Write")) }
+                    OutlinedButton(onClick = onImport) { Text(t("Import .lrc")) }
                 }
             }
         }
@@ -419,7 +420,7 @@ private fun CandidateRow(candidate: LyricsCandidate, onClick: () -> Unit) {
         }
         Surface(shape = RoundedCornerShape(6.dp), color = if (candidate.isSynced) scheme.primary.copy(alpha = 0.18f) else scheme.surfaceVariant) {
             Text(
-                if (candidate.isSynced) "Synced" else "Plain",
+                if (candidate.isSynced) t("Synced") else t("Plain"),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (candidate.isSynced) scheme.primary else scheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -444,17 +445,17 @@ private fun TimingSheet(offsetMs: Long, onChange: (Long) -> Unit, onDismiss: () 
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding(),
         ) {
-            Text("Lyrics timing", style = MaterialTheme.typography.titleLarge)
+            Text(t("Lyrics timing"), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Lyrics late? Tap +. Early? Tap −. Saved for this song only.",
+                t("Lyrics late? Tap +. Early? Tap −. Saved for this song only."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(16.dp))
             Text(
                 when {
-                    value == 0L -> "No adjustment"
+                    value == 0L -> t("No adjustment")
                     value > 0 -> String.format(Locale.US, "Shown %.1f s earlier", value / 1000f)
                     else -> String.format(Locale.US, "Shown %.1f s later", abs(value) / 1000f)
                 },
@@ -467,7 +468,7 @@ private fun TimingSheet(offsetMs: Long, onChange: (Long) -> Unit, onDismiss: () 
                     FilledTonalButton(onClick = { update(value + delta) }, modifier = Modifier.weight(1f)) { Text(label, maxLines = 1) }
                 }
             }
-            TextButton(onClick = { update(0L) }) { Text("Reset") }
+            TextButton(onClick = { update(0L) }) { Text(t("Reset")) }
         }
     }
 }
@@ -492,22 +493,22 @@ private fun SearchSheet(song: Song, onPick: (LyricsCandidate) -> Unit, onDismiss
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding(),
         ) {
-            Text("Search lyrics", style = MaterialTheme.typography.titleLarge)
+            Text(t("Search lyrics"), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Your file: ${formatDuration(song.durationMs)}. Pick a result with a similar length.",
+                t("Your file: {0}. Pick a result with a similar length.", formatDuration(song.durationMs)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(12.dp))
-            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(t("Title")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = artist, onValueChange = { artist = it }, label = { Text("Artist") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = artist, onValueChange = { artist = it }, label = { Text(t("Artist")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
-            Button(onClick = ::go, enabled = title.isNotBlank() && state != SearchUi.Searching) { Text("Search") }
+            Button(onClick = ::go, enabled = title.isNotBlank() && state != SearchUi.Searching) { Text(t("Search")) }
             Spacer(Modifier.height(8.dp))
             when (val s = state) {
                 SearchUi.Searching -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-                SearchUi.NotFound -> Text("No results.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SearchUi.NotFound -> Text(t("No results."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 is SearchUi.Failed -> Text(s.message, color = MaterialTheme.colorScheme.error)
                 is SearchUi.Choices -> LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(s.candidates, key = { it.id }) { CandidateRow(it, onClick = { onPick(it) }) }

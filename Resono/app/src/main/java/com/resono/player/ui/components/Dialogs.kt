@@ -1,5 +1,6 @@
 package com.resono.player.ui.components
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,8 +44,8 @@ import kotlinx.coroutines.launch
 fun TextInputDialog(
     title: String,
     initialValue: String = "",
-    confirmLabel: String = "Save",
-    placeholder: String = "Name",
+    confirmLabel: String = t("Save"),
+    placeholder: String = t("Name"),
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
@@ -68,7 +69,7 @@ fun TextInputDialog(
         confirmButton = {
             TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank()) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 
@@ -85,7 +86,7 @@ fun ConfirmDialog(
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 
@@ -101,13 +102,13 @@ fun AddToPlaylistDialog(songs: List<Song>, onDismiss: () -> Unit) {
 
     if (creating) {
         TextInputDialog(
-            title = "New playlist",
-            confirmLabel = "Create",
+            title = t("New playlist"),
+            confirmLabel = t("Create"),
             onDismiss = { creating = false },
             onConfirm = { name ->
                 scope.launch {
                     container.playlists.create(name, songs.map { it.id })
-                    container.events.show("Added $label to $name")
+                    container.events.show(t("Added {0} to {1}", label, name))
                 }
                 onDismiss()
             },
@@ -117,7 +118,7 @@ fun AddToPlaylistDialog(songs: List<Song>, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to playlist") },
+        title = { Text(t("Add to playlist")) },
         text = {
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 item {
@@ -130,7 +131,7 @@ fun AddToPlaylistDialog(songs: List<Song>, onDismiss: () -> Unit) {
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(16.dp))
-                        Text("New playlist", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                        Text(t("New playlist"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
                     }
                 }
                 items(playlists, key = { it.id }) { playlist ->
@@ -143,9 +144,9 @@ fun AddToPlaylistDialog(songs: List<Song>, onDismiss: () -> Unit) {
                                     // Songs already in the playlist are skipped; say so instead of adding duplicates.
                                     container.events.show(
                                         when {
-                                            result.added == 0 -> if (songs.size == 1) "$label is already in ${playlist.name}" else "Already in ${playlist.name}"
-                                            result.skipped == 0 -> "Added $label to ${playlist.name}"
-                                            else -> "Added ${pluralSongs(result.added)} to ${playlist.name} (${pluralSongs(result.skipped)} already there)"
+                                            result.added == 0 -> if (songs.size == 1) t("{0} is already in {1}", label, playlist.name) else t("Already in {0}", playlist.name)
+                                            result.skipped == 0 -> t("Added {0} to {1}", label, playlist.name)
+                                            else -> t("Added {0} to {1} ({2} already there)", pluralSongs(result.added), playlist.name, pluralSongs(result.skipped))
                                         },
                                     )
                                 }
@@ -168,6 +169,6 @@ fun AddToPlaylistDialog(songs: List<Song>, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close")) } },
     )
 }

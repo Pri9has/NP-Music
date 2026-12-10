@@ -1,5 +1,6 @@
 package com.resono.player.ui.navigation
 
+import com.resono.player.i18n.t
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
@@ -155,17 +156,17 @@ fun AppScaffold(openRequests: Flow<String>) {
             shuffle = { songs -> container.player.playSongs(songs, shuffle = true) },
             playNext = { songs ->
                 container.player.playNext(songs)
-                container.events.show(if (songs.size == 1) "“${songs.first().title}” plays next" else "${pluralSongs(songs.size)} play next")
+                container.events.show(if (songs.size == 1) t("“{0}” plays next", songs.first().title) else t("{0} play next", pluralSongs(songs.size)))
             },
             addToQueue = { songs ->
                 container.player.addToQueue(songs)
-                container.events.show("Added ${if (songs.size == 1) "“${songs.first().title}”" else pluralSongs(songs.size)} to queue")
+                container.events.show(t("Added {0} to queue", if (songs.size == 1) "“${songs.first().title}”" else pluralSongs(songs.size)))
             },
             addToPlaylist = { songs -> playlistTarget = songs },
             toggleFavorite = { song ->
                 container.appScope.launch {
                     val added = container.library.toggleFavorite(song.id)
-                    container.events.show(if (added) "Added to favorites" else "Removed from favorites")
+                    container.events.show(if (added) t("Added to favorites") else t("Removed from favorites"))
                 }
             },
             openCollection = { type, key -> navController.navigate(Routes.collection(type, key)) },
@@ -381,7 +382,7 @@ private fun BottomBar(navController: NavHostController) {
                     }
                 },
                 icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(item.label) },
+                label = { Text(t(item.label)) },
                 colors = NavigationBarItemDefaults.colors(
                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedIconColor = MaterialTheme.colorScheme.primary,

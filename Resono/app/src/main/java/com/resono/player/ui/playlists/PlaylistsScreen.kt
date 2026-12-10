@@ -1,5 +1,6 @@
 package com.resono.player.ui.playlists
 
+import com.resono.player.i18n.t
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -73,10 +74,10 @@ fun PlaylistsScreen() {
         container.appScope.launch {
             try {
                 val report = container.playlists.import(uri)
-                val missing = if (report.missing > 0) " (${report.missing} not found on this device)" else ""
-                container.events.show("Imported “${report.name}”: ${pluralSongs(report.matched)}$missing")
+                val missing = if (report.missing > 0) t(" ({0} not found on this device)", report.missing) else ""
+                container.events.show(t("Imported “{0}”: {1}{2}", report.name, pluralSongs(report.matched), missing))
             } catch (e: Exception) {
-                container.events.show("Couldn't import playlist: ${e.message ?: "unknown error"}")
+                container.events.show(t("Couldn't import playlist: {0}", e.message ?: t("unknown error")))
             }
         }
     }
@@ -84,7 +85,7 @@ fun PlaylistsScreen() {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Text(
-                "Playlists",
+                t("Playlists"),
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier
                     .statusBarsPadding()
@@ -96,7 +97,7 @@ fun PlaylistsScreen() {
                 FilledTonalButton(onClick = { creating = true }) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("New playlist")
+                    Text(t("New playlist"))
                 }
                 Spacer(Modifier.width(10.dp))
                 OutlinedButton(onClick = {
@@ -104,21 +105,21 @@ fun PlaylistsScreen() {
                 }) {
                     Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Import")
+                    Text(t("Import"))
                 }
             }
         }
-        item { SectionHeader("Smart playlists") }
-        item { SmartRow("Favorites", Icons.Rounded.Favorite) { actions.openCollection(CollectionType.FAVORITES, "") } }
-        item { SmartRow("Recently played", Icons.Rounded.History) { actions.openCollection(CollectionType.RECENTLY_PLAYED, "") } }
-        item { SmartRow("Most played", Icons.Rounded.BarChart) { actions.openCollection(CollectionType.MOST_PLAYED, "") } }
-        item { SmartRow("Recently added", Icons.Rounded.NewReleases) { actions.openCollection(CollectionType.RECENTLY_ADDED, "") } }
+        item { SectionHeader(t("Smart playlists")) }
+        item { SmartRow(t("Favorites"), Icons.Rounded.Favorite) { actions.openCollection(CollectionType.FAVORITES, "") } }
+        item { SmartRow(t("Recently played"), Icons.Rounded.History) { actions.openCollection(CollectionType.RECENTLY_PLAYED, "") } }
+        item { SmartRow(t("Most played"), Icons.Rounded.BarChart) { actions.openCollection(CollectionType.MOST_PLAYED, "") } }
+        item { SmartRow(t("Recently added"), Icons.Rounded.NewReleases) { actions.openCollection(CollectionType.RECENTLY_ADDED, "") } }
 
-        item { SectionHeader("Your playlists") }
+        item { SectionHeader(t("Your playlists")) }
         if (playlists.isEmpty()) {
             item {
                 Text(
-                    "Create a playlist, or import M3U, M3U8, PLS and WPL files.",
+                    t("Create a playlist, or import M3U, M3U8, PLS and WPL files."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -138,8 +139,8 @@ fun PlaylistsScreen() {
     coverFor?.let { id -> PlaylistCoverSheet(playlistId = id, onDismiss = { coverFor = null }) }
     if (creating) {
         TextInputDialog(
-            title = "New playlist",
-            confirmLabel = "Create",
+            title = t("New playlist"),
+            confirmLabel = t("Create"),
             onDismiss = { creating = false },
             onConfirm = { name ->
                 creating = false
@@ -192,15 +193,15 @@ private fun PlaylistRow(playlist: PlaylistSummary, onClick: () -> Unit, onAddSon
             Text(pluralSongs(playlist.songCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Options for ${playlist.name}") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = t("Options for {0}", playlist.name)) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Add songs") },
+                    text = { Text(t("Add songs")) },
                     leadingIcon = { Icon(Icons.Rounded.Add, null) },
                     onClick = { menu = false; onAddSongs() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Change cover") },
+                    text = { Text(t("Change cover")) },
                     leadingIcon = { Icon(Icons.Rounded.Image, null) },
                     onClick = { menu = false; onChangeCover() },
                 )

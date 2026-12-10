@@ -1,5 +1,6 @@
 package com.resono.player.ui.update
 
+import com.resono.player.i18n.t
 import android.text.format.Formatter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -125,7 +126,7 @@ private fun Header(update: AppUpdate) {
     val context = LocalContext.current
     val details = listOfNotNull(
         update.sizeBytes?.let { Formatter.formatShortFileSize(context, it) },
-        formatDate(update.publishedAt)?.let { "Released $it" },
+        formatDate(update.publishedAt)?.let { t("Released {0}", it) },
     ).joinToString("  ·  ")
 
     Column(
@@ -145,7 +146,7 @@ private fun Header(update: AppUpdate) {
             Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(14.dp))
-        Text("New version available", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(t("New version available"), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             VersionPill(BuildConfig.VERSION_NAME, current = false)
@@ -198,9 +199,9 @@ private fun Notes(update: AppUpdate) {
     val expandAll = detailLines <= 6
 
     if (releases.isEmpty()) {
-        SectionTitle(Icons.Rounded.AutoAwesome, MaterialTheme.colorScheme.primary, "What's new")
+        SectionTitle(Icons.Rounded.AutoAwesome, MaterialTheme.colorScheme.primary, t("What's new"))
         Text(
-            "Improvements and bug fixes.",
+            t("Improvements and bug fixes."),
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
         )
@@ -213,7 +214,7 @@ private fun Notes(update: AppUpdate) {
         onClick = { runCatching { uriHandler.openUri(update.pageUrl) } },
         modifier = Modifier.padding(top = 4.dp),
     ) {
-        Text("Full release notes on GitHub")
+        Text(t("Full release notes on GitHub"))
     }
 }
 
@@ -227,7 +228,7 @@ private fun VersionHeading(release: ReleaseNotes, first: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "Version ${release.versionName ?: "build ${release.build}"}",
+            t("Version {0}", release.versionName ?: t("build {0}", release.build)),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -288,7 +289,7 @@ private fun NoteRow(item: NoteItem, tint: Color, expandAll: Boolean) {
             if (hasDetails) {
                 Icon(
                     Icons.Rounded.ExpandMore,
-                    contentDescription = if (expanded) "Hide details" else "Show details",
+                    contentDescription = if (expanded) t("Hide details") else t("Show details"),
                     tint = scheme.onSurfaceVariant,
                     modifier = Modifier
                         .padding(start = 4.dp)
@@ -340,7 +341,7 @@ private fun Footer(onUpdate: () -> Unit, onLater: () -> Unit) {
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                "The APK downloads in your browser; open it to install. Playlists, lyrics and settings are kept.",
+                t("The APK downloads in your browser; open it to install. Playlists, lyrics and settings are kept."),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )
@@ -353,7 +354,7 @@ private fun Footer(onUpdate: () -> Unit, onLater: () -> Unit) {
                     .weight(1f)
                     .height(48.dp),
             ) {
-                Text("Update later")
+                Text(t("Update later"))
             }
             Button(
                 onClick = onUpdate,
@@ -363,7 +364,7 @@ private fun Footer(onUpdate: () -> Unit, onLater: () -> Unit) {
             ) {
                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Update")
+                Text(t("Update"))
             }
         }
     }

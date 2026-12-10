@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.i18n.t
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceCallback
@@ -220,7 +221,7 @@ fun NowPlayingScreen(
     if (current == null) {
         // Queue was cleared while this screen was open.
         Box(Modifier.fillMaxSize().background(scheme.background), contentAlignment = Alignment.Center) {
-            Text("Nothing is playing", color = scheme.onSurfaceVariant)
+            Text(t("Nothing is playing"), color = scheme.onSurfaceVariant)
         }
         return
     }
@@ -236,22 +237,22 @@ fun NowPlayingScreen(
         val scheme = MaterialTheme.colorScheme
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Close player", modifier = Modifier.size(30.dp))
+                Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = t("Close player"), modifier = Modifier.size(30.dp))
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("PLAYING FROM", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+                Text(t("PLAYING FROM"), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 Text(
-                    current.album.ifEmpty { "Your library" },
+                    current.album.ifEmpty { t("Your library") },
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "More options") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = t("More options")) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Add to playlist") },
+                        text = { Text(t("Add to playlist")) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, null) },
                         onClick = {
                             menu = false
@@ -262,7 +263,7 @@ fun NowPlayingScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Go to album") },
+                        text = { Text(t("Go to album")) },
                         leadingIcon = { Icon(Icons.Rounded.Album, null) },
                         onClick = {
                             menu = false
@@ -271,7 +272,7 @@ fun NowPlayingScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Go to artist") },
+                        text = { Text(t("Go to artist")) },
                         leadingIcon = { Icon(Icons.Rounded.Person, null) },
                         onClick = {
                             menu = false
@@ -280,7 +281,7 @@ fun NowPlayingScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Edit cover") },
+                        text = { Text(t("Edit cover")) },
                         leadingIcon = { Icon(Icons.Rounded.Crop, null) },
                         onClick = {
                             menu = false
@@ -288,7 +289,7 @@ fun NowPlayingScreen(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Audio information") },
+                        text = { Text(t("Audio information")) },
                         leadingIcon = { Icon(Icons.Rounded.Info, null) },
                         onClick = { menu = false; sheet = PlayerSheet.INFO },
                     )
@@ -311,7 +312,7 @@ fun NowPlayingScreen(
             }) {
                 Icon(
                     if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = if (isFavorite) "Remove from favorites" else "Add to favorites",
+                    contentDescription = if (isFavorite) t("Remove from favorites") else t("Add to favorites"),
                     tint = if (isFavorite) scheme.primary else scheme.onSurface,
                     modifier = Modifier.size(28.dp),
                 )
@@ -338,12 +339,12 @@ fun NowPlayingScreen(
             IconButton(onClick = player::toggleShuffle) {
                 Icon(
                     Icons.Rounded.Shuffle,
-                    contentDescription = if (state.shuffle) "Shuffle on" else "Shuffle off",
+                    contentDescription = if (state.shuffle) t("Shuffle on") else t("Shuffle off"),
                     tint = if (state.shuffle) scheme.primary else scheme.onSurfaceVariant,
                 )
             }
             IconButton(onClick = player::previous, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(38.dp))
+                Icon(Icons.Rounded.SkipPrevious, contentDescription = t("Previous"), modifier = Modifier.size(38.dp))
             }
             Surface(
                 onClick = player::togglePlayPause,
@@ -355,22 +356,22 @@ fun NowPlayingScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (state.isPlaying) "Pause" else "Play",
+                        contentDescription = if (state.isPlaying) t("Pause") else t("Play"),
                         tint = scheme.onPrimary,
                         modifier = Modifier.size(42.dp),
                     )
                 }
             }
             IconButton(onClick = player::next, modifier = Modifier.size(56.dp)) {
-                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", modifier = Modifier.size(38.dp))
+                Icon(Icons.Rounded.SkipNext, contentDescription = t("Next"), modifier = Modifier.size(38.dp))
             }
             IconButton(onClick = player::cycleRepeat) {
                 Icon(
                     if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                     contentDescription = when (state.repeatMode) {
-                        Player.REPEAT_MODE_ONE -> "Repeat one"
-                        Player.REPEAT_MODE_ALL -> "Repeat all"
-                        else -> "Repeat off"
+                        Player.REPEAT_MODE_ONE -> t("Repeat one")
+                        Player.REPEAT_MODE_ALL -> t("Repeat all")
+                        else -> t("Repeat off")
                     },
                     tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) scheme.primary else scheme.onSurfaceVariant,
                 )
@@ -385,22 +386,22 @@ fun NowPlayingScreen(
         ) {
             // Six equal columns: Device · Sleep · Speed · EQ · Library · Queue.
             val cell = Modifier.weight(1f)
-            Shortcut(outputIcon(outputDevice), outputDevice?.name ?: "Output", active = false, modifier = cell) { sheet = PlayerSheet.OUTPUT }
+            Shortcut(outputIcon(outputDevice), outputDevice?.name ?: t("Output"), active = false, modifier = cell) { sheet = PlayerSheet.OUTPUT }
             Shortcut(
                 Icons.Rounded.Bedtime,
-                if (sleepTimer != null) "Timer on" else "Sleep",
+                if (sleepTimer != null) t("Timer on") else t("Sleep"),
                 active = sleepTimer != null,
                 modifier = cell,
             ) { sheet = PlayerSheet.SLEEP }
             Shortcut(
                 Icons.Rounded.Speed,
-                if (state.speed != 1f) "${String.format(Locale.US, "%.2f", state.speed).trimEnd('0').trimEnd('.')}×" else "Speed",
+                if (state.speed != 1f) "${String.format(Locale.US, "%.2f", state.speed).trimEnd('0').trimEnd('.')}×" else t("Speed"),
                 active = state.speed != 1f || state.pitch != 1f,
                 modifier = cell,
             ) { sheet = PlayerSheet.SPEED }
             Shortcut(Icons.Rounded.Equalizer, "EQ", active = audioInfo.dspActive, modifier = cell, onClick = onOpenEqualizer)
-            Shortcut(Icons.Rounded.LibraryMusic, "Library", active = false, modifier = cell, onClick = onOpenLibrary)
-            Shortcut(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", active = false, modifier = cell, onClick = onOpenQueue)
+            Shortcut(Icons.Rounded.LibraryMusic, t("Library"), active = false, modifier = cell, onClick = onOpenLibrary)
+            Shortcut(Icons.AutoMirrored.Rounded.QueueMusic, t("Queue"), active = false, modifier = cell, onClick = onOpenQueue)
         }
     }
 
@@ -568,15 +569,15 @@ fun NowPlayingScreen(
     }
     if (confirmRestoreCover) {
         ConfirmDialog(
-            title = "Restore original cover?",
-            message = "Your custom cover for this song is removed and the song's own artwork is shown again.",
-            confirmLabel = "Restore",
+            title = t("Restore original cover?"),
+            message = t("Your custom cover for this song is removed and the song's own artwork is shown again."),
+            confirmLabel = t("Restore"),
             onDismiss = { confirmRestoreCover = false },
             onConfirm = {
                 confirmRestoreCover = false
                 container.appScope.launch {
                     container.customArtwork.restoreOriginal(current.songId)
-                    container.events.show("Original cover restored")
+                    container.events.show(t("Original cover restored"))
                 }
             },
         )
@@ -601,7 +602,7 @@ private fun FormatBadge(info: AudioPathInfo, onClick: () -> Unit) {
         mimeToCodec(info.sourceMime)?.let { add(it) }
         if (info.sourceSampleRate > 0) add(formatSampleRate(info.sourceSampleRate))
         info.sourceBitDepth?.let { add("$it-bit") }
-        info.sourceBitrate?.let { add("${it / 1000} kbps") }
+        info.sourceBitrate?.let { add(t("{0} kbps", it / 1000)) }
     }
     if (parts.isEmpty()) {
         Spacer(Modifier.height(28.dp))
@@ -872,18 +873,18 @@ private fun DisplayArea(
                     )
                     DropdownMenu(expanded = coverMenuOpen, onDismissRequest = { onCoverMenu(false) }) {
                         DropdownMenuItem(
-                            text = { Text("Crop cover") },
+                            text = { Text(t("Crop cover")) },
                             leadingIcon = { Icon(Icons.Rounded.Crop, null) },
                             onClick = { onCoverMenu(false); onEditCover(false) },
                         )
                         DropdownMenuItem(
-                            text = { Text("Replace image") },
+                            text = { Text(t("Replace image")) },
                             leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, null) },
                             onClick = { onCoverMenu(false); onEditCover(true) },
                         )
                         if (hasCustomCover) {
                             DropdownMenuItem(
-                                text = { Text("Restore original") },
+                                text = { Text(t("Restore original")) },
                                 leadingIcon = { Icon(Icons.Rounded.Restore, null) },
                                 onClick = { onCoverMenu(false); onRestoreCover() },
                             )

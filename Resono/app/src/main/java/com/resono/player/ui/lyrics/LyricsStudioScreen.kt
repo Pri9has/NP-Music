@@ -1,5 +1,6 @@
 package com.resono.player.ui.lyrics
 
+import com.resono.player.i18n.t
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -88,7 +89,7 @@ private val DEMO_TEXT = listOf(
 )
 private const val DEMO_LINE_MS = 3_000L
 private val DEMO_LYRICS: ParsedLyrics = ParsedLyrics(
-    lines = DEMO_TEXT.mapIndexed { i, text ->
+    lines = DEMO_TEXT.mapIndexed { i, english -> val text = t(english)
         val start = i * DEMO_LINE_MS
         val words = text.split(' ')
         val step = (DEMO_LINE_MS * 0.8 / words.size).toLong()
@@ -131,9 +132,9 @@ fun LyricsStudioScreen(onBack: () -> Unit) {
             .navigationBarsPadding(),
     ) {
         BackTopBar(
-            title = "Lyrics Style Settings",
+            title = t("Lyrics Style Settings"),
             onBack = { if (dirty) confirmDiscard = true else onBack() },
-            actions = { TextButton(onClick = { draft = LyricsSettings() }) { Text("Defaults") } },
+            actions = { TextButton(onClick = { draft = LyricsSettings() }) { Text(t("Defaults")) } },
         )
 
         // Live preview
@@ -171,80 +172,80 @@ fun LyricsStudioScreen(onBack: () -> Unit) {
                 .fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         ) {
-            item { Section("Display style") }
+            item { Section(t("Display style")) }
             item {
                 Options(LyricsDisplayStyle.entries, draft.style, { it.label }) { draft = draft.copy(style = it) }
-                Text(draft.style.description, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(t(draft.style.description), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
-            item { Section("Font") }
+            item { Section(t("Font")) }
             item { Options(LyricsFont.entries, draft.font, { it.label }) { draft = draft.copy(font = it) } }
             item {
-                SliderRow("Size", "${draft.sizeSp.roundToInt()} sp", draft.sizeSp, 16f..40f) { draft = draft.copy(sizeSp = it.roundToInt().toFloat()) }
+                SliderRow(t("Size"), t("{0} sp", draft.sizeSp.roundToInt()), draft.sizeSp, 16f..40f) { draft = draft.copy(sizeSp = it.roundToInt().toFloat()) }
             }
-            item { Section("Weight") }
+            item { Section(t("Weight")) }
             item { Options(LyricsWeight.entries, draft.weight, { it.label }) { draft = draft.copy(weight = it) } }
-            item { Section("Colours") }
-            item { ColorRow("Active line", TEXT_COLORS, draft.activeColor) { draft = draft.copy(activeColor = it) } }
-            item { ColorRow("Inactive lines", INACTIVE_COLORS, draft.inactiveColor) { draft = draft.copy(inactiveColor = it) } }
-            item { ColorRow("Font colour (lyrics without timing)", TEXT_COLORS, draft.textColor) { draft = draft.copy(textColor = it) } }
-            item { Section("Layout") }
+            item { Section(t("Colours")) }
+            item { ColorRow(t("Active line"), TEXT_COLORS, draft.activeColor) { draft = draft.copy(activeColor = it) } }
+            item { ColorRow(t("Inactive lines"), INACTIVE_COLORS, draft.inactiveColor) { draft = draft.copy(inactiveColor = it) } }
+            item { ColorRow(t("Font colour (lyrics without timing)"), TEXT_COLORS, draft.textColor) { draft = draft.copy(textColor = it) } }
+            item { Section(t("Layout")) }
             item { Options(LyricsAlign.entries, draft.align, { it.label }) { draft = draft.copy(align = it) } }
             item {
-                SliderRow("Line spacing", String.format(Locale.US, "%.2f×", draft.lineSpacing), draft.lineSpacing, 1f..2.2f) {
+                SliderRow(t("Line spacing"), String.format(Locale.US, "%.2f×", draft.lineSpacing), draft.lineSpacing, 1f..2.2f) {
                     draft = draft.copy(lineSpacing = (it * 20).roundToInt() / 20f)
                 }
             }
-            item { Section("Background") }
+            item { Section(t("Background")) }
             item { Options(LyricsBackground.entries, draft.background, { it.label }) { draft = draft.copy(background = it) } }
             if (draft.style == LyricsDisplayStyle.ZOOM) {
-                item { Section("Zoom Motion") }
+                item { Section(t("Zoom Motion")) }
                 item {
-                    SliderRow("Transition duration", "${draft.zoomTransitionMs} ms", draft.zoomTransitionMs.toFloat(), 200f..1500f) {
+                    SliderRow(t("Transition duration"), t("{0} ms", draft.zoomTransitionMs), draft.zoomTransitionMs.toFloat(), 200f..1500f) {
                         draft = draft.copy(zoomTransitionMs = ((it / 50).roundToInt() * 50))
                     }
                 }
                 item {
-                    SliderRow("Zoom in speed", String.format(Locale.US, "%.1f×", draft.zoomInSpeed), draft.zoomInSpeed, 0.5f..2f) {
+                    SliderRow(t("Zoom in speed"), String.format(Locale.US, "%.1f×", draft.zoomInSpeed), draft.zoomInSpeed, 0.5f..2f) {
                         draft = draft.copy(zoomInSpeed = (it * 10).roundToInt() / 10f)
                     }
                 }
                 item {
-                    SliderRow("Zoom out speed", String.format(Locale.US, "%.1f×", draft.zoomOutSpeed), draft.zoomOutSpeed, 0.5f..2f) {
+                    SliderRow(t("Zoom out speed"), String.format(Locale.US, "%.1f×", draft.zoomOutSpeed), draft.zoomOutSpeed, 0.5f..2f) {
                         draft = draft.copy(zoomOutSpeed = (it * 10).roundToInt() / 10f)
                     }
                     Text(
-                        "Text colour is the Active line colour; glow follows Glow intensity.",
+                        t("Text colour is the Active line colour; glow follows Glow intensity."),
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant,
                     )
                 }
             }
-            item { Section("Animation") }
+            item { Section(t("Animation")) }
             item {
-                SliderRow("Speed", String.format(Locale.US, "%.1f×", draft.animationSpeed), draft.animationSpeed, 0.5f..2f) {
+                SliderRow(t("Speed"), String.format(Locale.US, "%.1f×", draft.animationSpeed), draft.animationSpeed, 0.5f..2f) {
                     draft = draft.copy(animationSpeed = (it * 10).roundToInt() / 10f)
                 }
             }
-            item { Text("Highlight effect", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) }
+            item { Text(t("Highlight effect"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)) }
             item { Options(LyricsHighlight.entries, draft.highlight, { it.label }) { draft = draft.copy(highlight = it) } }
             item {
-                SliderRow("Glow intensity", "${(draft.glowIntensity * 100).roundToInt()} %", draft.glowIntensity, 0f..1f) {
+                SliderRow(t("Glow intensity"), "${(draft.glowIntensity * 100).roundToInt()} %", draft.glowIntensity, 0f..1f) {
                     draft = draft.copy(glowIntensity = (it * 20).roundToInt() / 20f)
                 }
                 Text(
-                    "Used by the Glow highlight, Neon Pulse and Zoom Motion.",
+                    t("Used by the Glow highlight, Neon Pulse and Zoom Motion."),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )
             }
-            item { Section("More") }
+            item { Section(t("More")) }
             item {
-                ToggleRow("Lock screen lyrics", "Shows the current synced line in place of the artist on the lock screen and media notification. Car displays and scrobbler apps see it too.", draft.lockScreen) {
+                ToggleRow(t("Lock screen lyrics"), t("Shows the current synced line in place of the artist on the lock screen and media notification. Car displays and scrobbler apps see it too."), draft.lockScreen) {
                     draft = draft.copy(lockScreen = it)
                 }
             }
             item {
-                ToggleRow("Find lyrics automatically", "Search LRCLIB when you open lyrics for a song without any", draft.autoSearch) {
+                ToggleRow(t("Find lyrics automatically"), t("Search LRCLIB when you open lyrics for a song without any"), draft.autoSearch) {
                     draft = draft.copy(autoSearch = it)
                 }
             }
@@ -256,26 +257,26 @@ fun LyricsStudioScreen(onBack: () -> Unit) {
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            OutlinedButton(onClick = { draft = current }, enabled = dirty, modifier = Modifier.weight(1f)) { Text("Undo changes") }
+            OutlinedButton(onClick = { draft = current }, enabled = dirty, modifier = Modifier.weight(1f)) { Text(t("Undo changes")) }
             Button(
                 onClick = {
                     val toSave = draft
                     scope.launch {
                         container.settings.saveLyrics(toSave)
-                        container.events.show("Lyrics style applied")
+                        container.events.show(t("Lyrics style applied"))
                     }
                 },
                 enabled = dirty,
                 modifier = Modifier.weight(1f),
-            ) { Text("Apply") }
+            ) { Text(t("Apply")) }
         }
     }
 
     if (confirmDiscard) {
         ConfirmDialog(
-            title = "Discard changes?",
-            message = "Your style changes haven't been applied.",
-            confirmLabel = "Discard",
+            title = t("Discard changes?"),
+            message = t("Your style changes haven't been applied."),
+            confirmLabel = t("Discard"),
             onDismiss = { confirmDiscard = false },
             onConfirm = {
                 confirmDiscard = false
@@ -299,7 +300,7 @@ private fun Section(title: String) {
 private fun <T> Options(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
-            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
+            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(t(label(option))) })
         }
     }
 }
@@ -346,7 +347,7 @@ private fun ColorRow(label: String, options: List<Long>, selected: Long, onSelec
                         else -> null
                     }
                     when {
-                        isSelected -> Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = scheme.background, modifier = Modifier.size(16.dp))
+                        isSelected -> Icon(Icons.Rounded.Check, contentDescription = t("Selected"), tint = scheme.background, modifier = Modifier.size(16.dp))
                         tag != null -> Text(tag, color = scheme.background, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                     }
                 }

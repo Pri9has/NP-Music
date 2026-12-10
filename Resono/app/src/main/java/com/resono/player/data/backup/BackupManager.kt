@@ -1,5 +1,6 @@
 package com.resono.player.data.backup
 
+import com.resono.player.i18n.t
 import android.content.Context
 import android.net.Uri
 import androidx.datastore.core.DataStore
@@ -186,7 +187,7 @@ class BackupManager(
             context.contentResolver.openOutputStream(target, "wt")
         } catch (e: Exception) {
             context.contentResolver.openOutputStream(target)
-        } ?: throw BackupException("Couldn't save the backup there. Try another folder.")
+        } ?: throw BackupException(t("Couldn't save the backup there. Try another folder."))
         ZipOutputStream(output.buffered()).use { zip ->
             zip.putText(MANIFEST, manifestJson(info).toString(2))
             zip.putText(SETTINGS, settings.toString())
@@ -280,7 +281,7 @@ class BackupManager(
             if (libraryParts.isNotEmpty() && lib != null) {
                 val library = db.songDao().getAll()
                 if (library.isEmpty()) {
-                    throw BackupException("Your music library is empty. Let N Music finish finding your music, then restore again.")
+                    throw BackupException(t("Your music library is empty. Let N Music finish finding your music, then restore again."))
                 }
                 val resolved = resolveSongs(lib.optJSONArray("songs") ?: JSONArray(), library)
                 val byId = library.associateBy { it.id }
@@ -295,7 +296,7 @@ class BackupManager(
             }
             RestoreReport(restored, missing)
         } catch (e: JSONException) {
-            throw BackupException("This backup file is damaged and couldn't be read.")
+            throw BackupException(t("This backup file is damaged and couldn't be read."))
         } finally {
             staging.deleteRecursively()
         }
@@ -420,7 +421,7 @@ class BackupManager(
         }
         if (json.optString("format") != FORMAT) throw notABackup()
         if (json.optInt("version") > VERSION) {
-            throw BackupException("This backup was made by a newer version of N Music. Update the app, then try again.")
+            throw BackupException(t("This backup was made by a newer version of N Music. Update the app, then try again."))
         }
         val counts = json.optJSONObject("counts")
         return BackupInfo(
@@ -430,14 +431,14 @@ class BackupManager(
         )
     }
 
-    private fun notABackup() = BackupException("This file isn't an N Music backup.")
+    private fun notABackup() = BackupException(t("This file isn't an N Music backup."))
 
     private fun openZip(source: Uri): ZipInputStream {
         val input: InputStream = try {
             context.contentResolver.openInputStream(source)
         } catch (e: Exception) {
             null
-        } ?: throw BackupException("Couldn't open that file.")
+        } ?: throw BackupException(t("Couldn't open that file."))
         return ZipInputStream(input.buffered())
     }
 

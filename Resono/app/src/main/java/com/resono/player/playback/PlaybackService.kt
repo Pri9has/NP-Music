@@ -1,5 +1,6 @@
 package com.resono.player.playback
 
+import com.resono.player.i18n.t
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.SystemClock
@@ -550,15 +551,15 @@ class PlaybackService : MediaSessionService() {
     /** Skips unreadable/corrupted files instead of stopping the whole queue. */
     private fun handlePlaybackError(error: PlaybackException) {
         Log.w(TAG, "Playback error ${error.errorCodeName}", error)
-        val title = player.currentMediaItem?.mediaMetadata?.title ?: "this track"
+        val title = player.currentMediaItem?.mediaMetadata?.title ?: t("this track")
         consecutiveErrors++
         if (consecutiveErrors <= MAX_CONSECUTIVE_ERRORS && player.hasNextMediaItem()) {
-            container.events.show("Skipped “$title” (can't be played)")
+            container.events.show(t("Skipped “{0}” (can't be played)", title))
             player.seekToNextMediaItem()
             player.prepare()
             player.play()
         } else {
-            container.events.show("Couldn't play “$title”")
+            container.events.show(t("Couldn't play “{0}”", title))
             consecutiveErrors = 0
         }
     }

@@ -1,5 +1,6 @@
 package com.resono.player.ui.components
 
+import com.resono.player.i18n.t
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -99,12 +100,12 @@ fun MiniPlayer(
                 IconButton(onClick = onPlayPause) {
                     Icon(
                         if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (state.isPlaying) "Pause" else "Play",
+                        contentDescription = if (state.isPlaying) t("Pause") else t("Play"),
                         modifier = Modifier.size(30.dp),
                     )
                 }
                 IconButton(onClick = onNext) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = "Next")
+                    Icon(Icons.Rounded.SkipNext, contentDescription = t("Next"))
                 }
             }
             val progress = if (state.durationMs > 0) (positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f

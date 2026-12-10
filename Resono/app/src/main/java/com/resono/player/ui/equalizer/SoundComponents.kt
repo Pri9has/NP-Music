@@ -1,5 +1,6 @@
 package com.resono.player.ui.equalizer
 
+import com.resono.player.i18n.t
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -98,7 +99,7 @@ internal fun PresetChip(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, maxLines = 1) },
+        label = { Text(t(label), maxLines = 1) },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
@@ -210,7 +211,7 @@ internal fun LogSlider(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (nudge != null) {
-                NudgeButton(Icons.Rounded.Remove, "Lower $label", enabled) { onChange((value / nudge).coerceIn(min, max)) }
+                NudgeButton(Icons.Rounded.Remove, t("Lower {0}", label), enabled) { onChange((value / nudge).coerceIn(min, max)) }
             }
             Slider(
                 value = toPosition(value),
@@ -219,7 +220,7 @@ internal fun LogSlider(
                 modifier = Modifier.weight(1f),
             )
             if (nudge != null) {
-                NudgeButton(Icons.Rounded.Add, "Raise $label", enabled) { onChange((value * nudge).coerceIn(min, max)) }
+                NudgeButton(Icons.Rounded.Add, t("Raise {0}", label), enabled) { onChange((value * nudge).coerceIn(min, max)) }
             }
         }
     }

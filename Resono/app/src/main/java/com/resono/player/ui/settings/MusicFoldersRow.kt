@@ -1,5 +1,6 @@
 package com.resono.player.ui.settings
 
+import com.resono.player.i18n.t
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -48,17 +49,17 @@ internal fun MusicFoldersRow() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         if (library.addMusicFolder(uri)) {
-            container.events.show("Folder added. Looking for music…")
+            container.events.show(t("Folder added. Looking for music…"))
         } else {
-            container.events.show("Couldn't get access to that folder")
+            container.events.show(t("Couldn't get access to that folder"))
         }
     }
 
     val subtitle = when {
-        folders.isEmpty() -> "For APE, WavPack, DSD and AIFF files your phone doesn't list"
-        else -> "${plural(folders.size, "folder")} · ${plural(found, "song")} found"
+        folders.isEmpty() -> t("For APE, WavPack, DSD and AIFF files your phone doesn't list")
+        else -> t("{0} · {1} found", plural(folders.size, "folder"), plural(found, "song"))
     }
-    NavRow(Icons.Rounded.LibraryMusic, "Music folders", subtitle) {
+    NavRow(Icons.Rounded.LibraryMusic, t("Music folders"), subtitle) {
         if (folders.isEmpty()) picker.launch(null) else managing = true
     }
 
@@ -66,12 +67,12 @@ internal fun MusicFoldersRow() {
         AlertDialog(
             onDismissRequest = { managing = false },
             icon = { Icon(Icons.Rounded.LibraryMusic, contentDescription = null) },
-            title = { Text("Music folders") },
+            title = { Text(t("Music folders")) },
             text = {
                 Column {
                     Text(
-                        "N Music reads APE, WavPack, DSD (DSF/DFF) and AIFF files in these folders and their subfolders. " +
-                            "Other music is found automatically.",
+                        t("N Music reads APE, WavPack, DSD (DSF/DFF) and AIFF files in these folders and their subfolders. ") +
+                            t("Other music is found automatically."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -83,10 +84,10 @@ internal fun MusicFoldersRow() {
                 TextButton(onClick = { picker.launch(null) }) {
                     Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Add folder")
+                    Text(t("Add folder"))
                 }
             },
-            dismissButton = { TextButton(onClick = { managing = false }) { Text("Done") } },
+            dismissButton = { TextButton(onClick = { managing = false }) { Text(t("Done")) } },
         )
     }
 }
@@ -98,9 +99,12 @@ private fun FolderLine(folder: MusicFolder, onRemove: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Text(folder.name, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         IconButton(onClick = onRemove) {
-            Icon(Icons.Rounded.Close, contentDescription = "Remove ${folder.name}")
+            Icon(Icons.Rounded.Close, contentDescription = t("Remove {0}", folder.name))
         }
     }
 }
 
-private fun plural(count: Int, word: String) = if (count == 1) "1 $word" else "$count ${word}s"
+private fun plural(count: Int, word: String) = when (word) {
+    "folder" -> if (count == 1) t("1 folder") else t("{0} folders", count)
+    else -> if (count == 1) t("1 song") else t("{0} songs", count)
+}
