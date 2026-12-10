@@ -26,7 +26,7 @@ fun Song.toMediaItem(): MediaItem {
         .setAlbumTitle(album)
         .setComposer(composer)
         .setGenre(genre)
-        .setArtworkUri(Song.albumArtUri(albumId))
+        .setArtworkUri(if (albumId >= 0) Song.albumArtUri(albumId) else null)
         .setTrackNumber(trackNumber.takeIf { it > 0 })
         .setDiscNumber(discNumber.takeIf { it > 0 })
         .setIsPlayable(true)

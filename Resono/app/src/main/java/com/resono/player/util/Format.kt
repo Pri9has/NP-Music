@@ -41,7 +41,10 @@ fun mimeToCodec(mime: String?): String? = when (mime?.lowercase()) {
     "audio/vorbis", "audio/ogg" -> "Vorbis"
     "audio/opus" -> "Opus"
     "audio/raw", "audio/wav", "audio/x-wav" -> "PCM"
+    "audio/x-ape" -> "APE"
+    "audio/x-wavpack" -> "WavPack"
+    "audio/x-aiff", "audio/aiff" -> "AIFF"
     "audio/ac3" -> "AC-3"
     "audio/eac3" -> "E-AC-3"
-    else -> mime.substringAfter('/').uppercase()
+    else -> if (mime.startsWith("audio/x-dsd")) mime.substringAfter("audio/x-").uppercase() else mime.substringAfter('/').uppercase()
 }

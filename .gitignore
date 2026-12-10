@@ -22,3 +22,7 @@ key.enc
 # OS files
 .DS_Store
 Thumbs.db
+
+# FFmpeg build output (made by Resono/ffmpeg/build_ffmpeg.sh in CI)
+Resono/ffmpeg/src/main/jni/ffmpeg/
+Resono/ffmpeg/.cxx/

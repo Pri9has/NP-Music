@@ -15,6 +15,9 @@ import coil.fetch.Fetcher
 import coil.key.Keyer
 import coil.request.Options
 import coil.size.Dimension
+import com.resono.player.audio.formats.ChannelByteSource
+import com.resono.player.audio.formats.ExtendedAudio
+import com.resono.player.domain.model.ExternalTracks
 import com.resono.player.domain.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -68,7 +71,9 @@ object OriginalArtwork {
      * resolution (used by the crop editor); lists prefer the faster thumbnail.
      */
     fun load(context: Context, songId: Long, target: Int, preferEmbedded: Boolean = false): Bitmap? =
-        if (preferEmbedded) {
+        if (songId < 0) {
+            loadFromFolderFile(context, songId, target)
+        } else if (preferEmbedded) {
             loadEmbedded(context, songId, target) ?: loadThumbnail(context, songId, target)
         } else {
             loadThumbnail(context, songId, target) ?: loadEmbedded(context, songId, target)
@@ -83,16 +88,33 @@ object OriginalArtwork {
         }
     }
 
+    /** Music-folder songs (APE, WavPack, DSD, AIFF): the cover in their APEv2 or ID3 tag. */
+    private fun loadFromFolderFile(context: Context, songId: Long, target: Int): Bitmap? {
+        val uri = ExternalTracks.uri(songId) ?: return null
+        return try {
+            val bytes = context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                java.io.FileInputStream(pfd.fileDescriptor).channel.use { ExtendedAudio.picture(ChannelByteSource(it)) }
+            } ?: return null
+            decodeSampled(bytes, target)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun decodeSampled(bytes: ByteArray, target: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= target && bounds.outHeight / (sample * 2) >= target) sample *= 2
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
     private fun loadEmbedded(context: Context, songId: Long, target: Int): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(context, Song.songUri(songId))
             val bytes = retriever.embeddedPicture ?: return null
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            var sample = 1
-            while (bounds.outWidth / (sample * 2) >= target && bounds.outHeight / (sample * 2) >= target) sample *= 2
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            decodeSampled(bytes, target)
         } catch (e: Exception) {
             null
         } finally {

@@ -3,6 +3,26 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.6.0] · 2026-12-10
+
+### Added
+- **APE (Monkey's Audio)** plays on every phone, at every compression level, in 8, 16 and 24-bit.
+- **DSD (DSF and DFF)**, from DSD64 to DSD512, converted to high-resolution PCM in the app.
+  - A clean low-pass filter keeps everything up to 20 kHz and removes DSD's ultrasonic noise.
+  - The info sheet shows the source as DSD64, DSD128 and so on.
+- **WavPack** plays on every phone, including multichannel and 32-bit float files.
+- **AIFF and AIFF-C**, the uncompressed format of Mac and studio libraries.
+- **ALAC** (Apple Lossless) now plays on every phone, not only on phones with a built-in decoder.
+- **Music folders** (Settings → Library): add the folders that hold these files.
+  - Many phones leave APE, WavPack and DSD out of their music list. N Music finds them itself
+    and reads their tags and covers.
+  - Rescans only open new or changed files.
+- Seeking lands on the exact second in APE, WavPack and DSD files too.
+
+### Fixed
+- In the FFmpeg decoder we build on, a packet that decodes into many frames could overwrite its
+  own audio. This is fixed for every format that uses it.
+
 ## [1.5.0] · 2026-12-10
 
 ### Added
@@ -205,4 +225,4 @@ Download the latest build from the [Releases page](https://github.com/Pri9has/NP
   - 8 colour themes.
 - Signed APKs are now built automatically and published to GitHub Releases.
 
-[1.5.0]: https://github.com/Pri9has/NP-Music/releases/latest
+[1.6.0]: https://github.com/Pri9has/NP-Music/releases/latest

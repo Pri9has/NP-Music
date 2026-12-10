@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // CI passes its run number so every published build installs over the previous one.
         versionCode = System.getenv("RESONO_VERSION_CODE")?.toIntOrNull() ?: 2
-        versionName = "1.5.0"
+        versionName = "1.6.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -72,6 +72,7 @@ ksp {
 }
 
 dependencies {
+    implementation(project(":ffmpeg"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
 

@@ -23,21 +23,44 @@ data class Song(
     val mimeType: String?,
     val sizeBytes: Long,
     val bitrate: Int?,
+    /** Where to play a music-folder song from; null for MediaStore songs. */
+    val contentUri: String? = null,
 ) {
-    val uri: Uri get() = songUri(id)
+    val uri: Uri get() = contentUri?.let(Uri::parse) ?: songUri(id)
 
     /** Container/codec label derived from the file extension, e.g. "FLAC". */
     val formatLabel: String
-        get() = path.substringAfterLast('.', "").uppercase().ifEmpty {
-            mimeType?.substringAfter('/')?.uppercase() ?: "AUDIO"
+        get() = when (val ext = path.substringAfterLast('.', "").uppercase()) {
+            "WV" -> "WavPack"
+            "DSF", "DFF" -> "DSD"
+            "AIF", "AIFF", "AIFC" -> "AIFF"
+            "" -> mimeType?.substringAfter('/')?.uppercase() ?: "AUDIO"
+            else -> ext
         }
 
     companion object {
+        /** Playable URI for a song id: music-folder songs (negative ids) map to their document. */
         fun songUri(id: Long): Uri =
-            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+            (if (id < 0) ExternalTracks.uri(id) else null)
+                ?: ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
 
         fun albumArtUri(albumId: Long): Uri =
             ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId)
+    }
+}
+
+/**
+ * Document URIs of the songs found in the user's music folders, by song id. The library keeps
+ * it current, so code that only has an id (artwork, restored queues) can still find the file.
+ */
+object ExternalTracks {
+    private val uris = java.util.concurrent.ConcurrentHashMap<Long, Uri>()
+
+    fun uri(id: Long): Uri? = uris[id]
+
+    fun replaceAll(entries: Map<Long, String>) {
+        uris.keys.retainAll(entries.keys)
+        entries.forEach { (id, uri) -> uris[id] = Uri.parse(uri) }
     }
 }
 
