@@ -4,7 +4,7 @@ N Music (code name Resono, the name used inside the source code) is a local musi
 product: the name, icon, layout and code are new, and it shares no assets or code with
 Poweramp.
 
-**This build:** version 1.4.0. Phases 1–3 are complete, the core of Phase 4 is done,
+**This build:** version 1.4.1. Phases 1–3 are complete, the core of Phase 4 is done,
 and synced lyrics (from Phase 5), five Now Playing display modes, an advanced cover
 crop editor, A–Z song navigation with a fast-scroll bar, per-mode Now Playing
 backgrounds, playback gestures, custom playlist covers and an in-playlist song
@@ -175,8 +175,10 @@ tone never wraps around.
   You), `ArtworkColors.coverTint()` (the cover tint behind Original) and
   `WidgetPalette.resolve()` on top of `ColorMath.contrastFor()` (text, icons and accent
   contrast, the readability veil for wide gradients). Linear, radial and soft-glow
-  gradients keep their colours and direction. A new background is placed in the other
-  slot of a fading `ViewFlipper`, so colour changes cross-fade in the launcher.
+  gradients keep their colours and direction. When the colours change, three blended
+  cards are sent before the new one, so the change fades in over about a quarter of a
+  second. (Launchers re-apply the whole widget on every update, so the card is a plain
+  image: an animated flipper would replay its fade each time.)
 - ✅ **Real playback:** the playback service publishes every song, play/pause and seek
   change; the last song is saved so widgets keep showing it (paused) after the app or
   phone restarts. Play starts the service in the foreground with a media "play" press
@@ -186,8 +188,8 @@ tone never wraps around.
 - ✅ **Light on the battery:** the record turns by flipping 18 pre-rotated label images
   in the launcher (100 ms apart, one turn in 1.8 s like a 33⅓ rpm record), which stops by
   itself when the screen is off. Full redraws happen only when something visible
-  changes; while playing with the screen on, progress moves with a partial update once a
-  second (a drawable level, no images). No `updatePeriodMillis` polling.
+  changes; while playing with the screen on, progress moves with a partial update every
+  2 seconds (a drawable level, sent only when it changed). No `updatePeriodMillis` polling.
 - Settings → Home screen widgets → **Add a widget** shows the three and pins one with
   `requestPinAppWidget` where the launcher supports it.
 

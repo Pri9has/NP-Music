@@ -110,14 +110,16 @@ internal object WidgetViews {
 
     // region Shared parts
 
-    /**
-     * The card sits in one of two slots of a fading flipper: a new background goes into
-     * the other slot, so the launcher cross-fades old and new colours smoothly.
-     */
-    private fun RemoteViews.setCard(bitmap: Bitmap, slot: Int) {
-        setImageViewBitmap(if (slot == 0) R.id.bg_0 else R.id.bg_1, bitmap)
-        setDisplayedChild(R.id.bg_flipper, slot)
+    private fun RemoteViews.setCard(bitmap: Bitmap) {
+        setImageViewBitmap(R.id.bg, bitmap)
     }
+
+    /**
+     * Only the card, for the in-between steps of a colour fade. [playing] must match the
+     * layout the widget shows now (the vinyl has two).
+     */
+    fun cardOnly(context: Context, kind: WidgetKind, playing: Boolean, card: Bitmap): RemoteViews =
+        RemoteViews(context.packageName, kind.layout(playing)).apply { setCard(card) }
 
     private fun RemoteViews.texts(context: Context, s: WidgetSnapshot, p: WidgetPalette) {
         if (s.hasSong) {
@@ -156,11 +158,11 @@ internal object WidgetViews {
 
     // region Widgets
 
-    fun mini(context: Context, f: WidgetFrame, card: Bitmap, slot: Int, cover: Bitmap): RemoteViews {
+    fun mini(context: Context, f: WidgetFrame, card: Bitmap, cover: Bitmap): RemoteViews {
         val p = f.palette
         val s = f.snapshot
         return RemoteViews(context.packageName, R.layout.widget_mini).apply {
-            setCard(card, slot)
+            setCard(card)
             common(context, p)
             setImageViewBitmap(R.id.art, cover)
             setInt(R.id.divider, "setBackgroundColor", withAlpha(p.content, 0.16f))
@@ -176,11 +178,11 @@ internal object WidgetViews {
         }
     }
 
-    fun compact(context: Context, f: WidgetFrame, card: Bitmap, slot: Int, cover: Bitmap): RemoteViews {
+    fun compact(context: Context, f: WidgetFrame, card: Bitmap, cover: Bitmap): RemoteViews {
         val p = f.palette
         val s = f.snapshot
         return RemoteViews(context.packageName, R.layout.widget_compact).apply {
-            setCard(card, slot)
+            setCard(card)
             common(context, p)
             setImageViewBitmap(R.id.art, cover)
             setInt(R.id.divider, "setBackgroundColor", withAlpha(p.content, 0.16f))
@@ -218,7 +220,6 @@ internal object WidgetViews {
         context: Context,
         f: WidgetFrame,
         card: Bitmap,
-        slot: Int,
         geometry: VinylGeometry,
         disc: Bitmap,
         labels: List<Bitmap>,
@@ -227,7 +228,7 @@ internal object WidgetViews {
         val s = f.snapshot
         val playing = s.isPlaying
         return RemoteViews(context.packageName, WidgetKind.VINYL.layout(playing)).apply {
-            setCard(card, slot)
+            setCard(card)
             common(context, p)
             texts(context, s, p)
             playButton(context, s, p, filled = true)

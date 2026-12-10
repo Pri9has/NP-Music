@@ -108,6 +108,14 @@ internal object WidgetArt {
         return bitmap
     }
 
+    /** [from] with [to] laid over it at opacity [t]: one step of a colour fade between two cards. */
+    fun blend(from: Bitmap, to: Bitmap, t: Float): Bitmap {
+        val out = from.copy(Bitmap.Config.ARGB_8888, true)
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = (t.coerceIn(0f, 1f) * 255).roundToInt() }
+        Canvas(out).drawBitmap(to, 0f, 0f, paint)
+        return out
+    }
+
     /** Paints [fill] into [area] the way the Now Playing screen paints its background. */
     private fun paintFill(canvas: Canvas, area: RectF, fill: WidgetFill) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)

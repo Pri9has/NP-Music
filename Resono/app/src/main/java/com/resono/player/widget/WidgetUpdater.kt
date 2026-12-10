@@ -65,8 +65,11 @@ class WidgetUpdater(
     /** Which layout each widget id got last (the vinyl's differs while playing), for progress updates. */
     private val playingLayout = ConcurrentHashMap<Int, Boolean>()
 
-    /** Background slot and what it showed, per widget id, for cross-fades. */
-    private val slots = ConcurrentHashMap<Int, Pair<Any, Int>>()
+    /** The card each widget shows now (and what it was drawn from), so colour changes can fade. */
+    private val lastCards = ConcurrentHashMap<Int, Pair<Any, Bitmap>>()
+
+    /** Last progress level sent to each widget; unchanged levels aren't sent again. */
+    private val lastLevels = ConcurrentHashMap<Int, Int>()
 
     private var artCache: Pair<Artwork, ArtBundle?>? = null
     private val bitmapCache = HashMap<Any, Any>()
@@ -111,7 +114,7 @@ class WidgetUpdater(
                 .collectLatest { ticking ->
                     if (!ticking) return@collectLatest
                     while (isActive) {
-                        delay(1_000)
+                        delay(PROGRESS_INTERVAL_MS)
                         pushProgress()
                     }
                 }
@@ -153,7 +156,8 @@ class WidgetUpdater(
 
     fun forget(ids: IntArray) {
         ids.forEach {
-            slots.remove(it)
+            lastCards.remove(it)
+            lastLevels.remove(it)
             playingLayout.remove(it)
         }
     }
@@ -178,12 +182,37 @@ class WidgetUpdater(
             val frame = WidgetFrame(s, palette, art?.bitmap)
             val scale = WidgetArt.scale(context)
             usedKeys.clear()
+            val updates = ArrayList<Pair<Int, RemoteViews>>()
+            val fades = ArrayList<Fade>()
             for ((kind, kindIds) in ids) {
                 for (id in kindIds) {
-                    val views = build(kind, id, manager, frame, scale)
-                    manager.updateAppWidget(id, views)
-                    playingLayout[id] = s.isPlaying
+                    val built = build(kind, id, manager, frame, scale)
+                    updates += id to built.views
+                    val previous = lastCards[id]
+                    if (previous != null && previous.first != built.cardKey &&
+                        previous.second.width == built.card.width && previous.second.height == built.card.height
+                    ) {
+                        fades += Fade(id, kind, previous.second, built.card)
+                    }
+                    lastCards[id] = built.cardKey to built.card
                 }
+            }
+            // A new background (theme change, or a new cover tint with Original) fades in
+            // over about a quarter of a second: a few blended cards, then the real update.
+            // Only the card is sent for the in-between steps.
+            for (step in 1..FADE_STEPS) {
+                if (fades.isEmpty()) break
+                val t = step / (FADE_STEPS + 1f)
+                for (fade in fades) {
+                    val views = WidgetViews.cardOnly(context, fade.kind, playingLayout[fade.id] ?: false, WidgetArt.blend(fade.from, fade.to, t))
+                    manager.partiallyUpdateAppWidget(fade.id, views)
+                }
+                delay(FADE_STEP_MS)
+            }
+            for ((id, views) in updates) {
+                manager.updateAppWidget(id, views)
+                playingLayout[id] = s.isPlaying
+                lastLevels[id] = s.level()
             }
             // Keep only the images this render used.
             bitmapCache.keys.retainAll(usedKeys)
@@ -209,14 +238,18 @@ class WidgetUpdater(
 
     private fun Color.argbLong(): Long = toArgb().toLong() and 0xFFFFFFFFL
 
-    private fun build(kind: WidgetKind, id: Int, manager: AppWidgetManager, f: WidgetFrame, scale: Float): RemoteViews {
+    private class Fade(val id: Int, val kind: WidgetKind, val from: Bitmap, val to: Bitmap)
+
+    private class Built(val views: RemoteViews, val cardKey: Any, val card: Bitmap)
+
+    private fun build(kind: WidgetKind, id: Int, manager: AppWidgetManager, f: WidgetFrame, scale: Float): Built {
         val (wDp, hDp) = WidgetViews.sizeDp(manager, id, kind)
-        val card = cached(listOf("card", kind, wDp, hDp, f.palette, scale)) {
+        val cardKey = listOf("card", kind, wDp, hDp, f.palette, scale)
+        val card = cached(cardKey) {
             WidgetArt.background((wDp * scale).toInt(), (hDp * scale).toInt(), scale, f.palette, kind.cornerDp)
         }
-        val slot = slotFor(id, listOf(f.palette, wDp, hDp))
         val artKey = f.snapshot.songId to (artCache?.first?.version ?: 0L)
-        return when (kind) {
+        val views = when (kind) {
             WidgetKind.MINI, WidgetKind.COMPACT -> {
                 // The cover fills the card's height; its pixel size only needs to be sharp.
                 val coverDp = if (kind == WidgetKind.MINI) (hDp - 2 * (WidgetArt.GLOW_DP + 10f)) else (hDp - 2 * (WidgetArt.GLOW_DP + 8f))
@@ -225,7 +258,7 @@ class WidgetUpdater(
                 val cover = cached(listOf("cover", artKey, coverPx, radius, f.palette.accent)) {
                     WidgetArt.cover(context, f.art, coverPx, radius, f.palette.accent)
                 }
-                if (kind == WidgetKind.MINI) WidgetViews.mini(context, f, card, slot, cover) else WidgetViews.compact(context, f, card, slot, cover)
+                if (kind == WidgetKind.MINI) WidgetViews.mini(context, f, card, cover) else WidgetViews.compact(context, f, card, cover)
             }
             WidgetKind.VINYL -> {
                 val geometry = WidgetViews.VinylGeometry.forSize(wDp, hDp)
@@ -240,21 +273,10 @@ class WidgetUpdater(
                 } else {
                     listOf(cached(listOf("label", artKey, labelPx, f.palette.accent)) { WidgetArt.label(context, f.art, labelPx, 0f, f.palette.accent) })
                 }
-                WidgetViews.vinyl(context, f, card, slot, geometry, disc, labels)
+                WidgetViews.vinyl(context, f, card, geometry, disc, labels)
             }
         }
-    }
-
-    /** Keeps the slot while the background stays the same; flips it (cross-fade) when it changes. */
-    private fun slotFor(id: Int, key: Any): Int {
-        val previous = slots[id]
-        val slot = when {
-            previous == null -> 0
-            previous.first == key -> previous.second
-            else -> 1 - previous.second
-        }
-        slots[id] = key to slot
-        return slot
+        return Built(views, cardKey, card)
     }
 
     /** Images from the last render are reused when nothing about them changed. */
@@ -290,9 +312,12 @@ class WidgetUpdater(
             val level = snapshot.value.level()
             for ((kind, ids) in widgetIds(manager)) {
                 for (id in ids) {
+                    // The launcher re-applies the whole widget on every update, so only send real changes.
+                    if (lastLevels[id] == level) continue
                     val views = RemoteViews(context.packageName, kind.layout(playingLayout[id] ?: false))
                     WidgetViews.progress(views, kind, level)
                     manager.partiallyUpdateAppWidget(id, views)
+                    lastLevels[id] = level
                 }
             }
         } catch (e: Exception) {
@@ -303,6 +328,10 @@ class WidgetUpdater(
     private companion object {
         const val TAG = "WidgetUpdater"
         const val ART_PX = 480
+        /** How often the progress moves while playing with the screen on. */
+        const val PROGRESS_INTERVAL_MS = 2_000L
+        const val FADE_STEPS = 3
+        const val FADE_STEP_MS = 70L
         const val LABEL_MAX_PX = 150
     }
 }
