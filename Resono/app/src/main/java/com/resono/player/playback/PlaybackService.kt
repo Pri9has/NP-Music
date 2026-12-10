@@ -20,6 +20,8 @@ import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
+import com.resono.player.playback.formats.ResonoExtractorsFactory
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder
@@ -93,9 +95,9 @@ class PlaybackService : MediaSessionService() {
             meters = container.dspMeters,
         )
 
-        // Audio-only renderer whose sink runs our DSP before Android's mixer.
-        // To decode APE/DSD/ALAC on devices without a platform decoder, build the
-        // Media3 FFmpeg extension and add FfmpegAudioRenderer to this array (README).
+        // Audio-only renderers whose sink runs our DSP before Android's mixer. Android's own
+        // decoders come first; FFmpeg (built in CI, see ffmpeg/build_ffmpeg.sh) decodes what
+        // they can't: APE, WavPack, and ALAC on phones without an ALAC decoder.
         val renderersFactory = RenderersFactory { handler, _, audioListener, _, _ ->
             val sink = ClockedAudioSink(
                 DefaultAudioSink.Builder(this)
@@ -105,6 +107,7 @@ class PlaybackService : MediaSessionService() {
             )
             arrayOf<Renderer>(
                 MediaCodecAudioRenderer(this, MediaCodecSelector.DEFAULT, handler, audioListener, sink),
+                FfmpegAudioRenderer(handler, audioListener, sink),
             )
         }
 
@@ -115,7 +118,7 @@ class PlaybackService : MediaSessionService() {
 
         player = ExoPlayer.Builder(this)
             .setRenderersFactory(renderersFactory)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(this, extractors))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this, ResonoExtractorsFactory(extractors)))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -380,17 +383,22 @@ class PlaybackService : MediaSessionService() {
             format: Format,
             decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
-            val bitDepth = when (format.pcmEncoding) {
-                C.ENCODING_PCM_8BIT -> 8
-                C.ENCODING_PCM_16BIT -> 16
-                C.ENCODING_PCM_24BIT -> 24
-                C.ENCODING_PCM_32BIT, C.ENCODING_PCM_FLOAT -> 32
-                else -> null
+            // DSD arrives already converted to PCM; its "codecs" field names the source (DSD64…).
+            val dsd = format.codecs?.takeIf { it.startsWith("DSD") }
+            val bitDepth = when {
+                dsd != null -> 1
+                else -> when (format.pcmEncoding) {
+                    C.ENCODING_PCM_8BIT -> 8
+                    C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> 16
+                    C.ENCODING_PCM_24BIT, C.ENCODING_PCM_24BIT_BIG_ENDIAN -> 24
+                    C.ENCODING_PCM_32BIT, C.ENCODING_PCM_32BIT_BIG_ENDIAN, C.ENCODING_PCM_FLOAT -> 32
+                    else -> null
+                }
             }
             val bitrate = listOf(format.averageBitrate, format.bitrate, format.peakBitrate)
                 .firstOrNull { it != Format.NO_VALUE && it > 0 }
             container.audioInfo.updateSource(
-                mime = format.sampleMimeType,
+                mime = if (dsd != null) "audio/x-${dsd.lowercase()}" else format.sampleMimeType,
                 sampleRate = format.sampleRate.takeIf { it != Format.NO_VALUE } ?: 0,
                 channels = format.channelCount.takeIf { it != Format.NO_VALUE } ?: 0,
                 bitDepth = bitDepth,
