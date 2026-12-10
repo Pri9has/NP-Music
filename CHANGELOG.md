@@ -3,6 +3,17 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.4.1] · 2026-12-10
+
+### Fixed
+- Widgets no longer flicker while a song plays. The background faded out and back in
+  every second because the launcher replayed the fade on each progress update.
+  Colour changes still fade smoothly, now only when the colours actually change.
+
+### Changed
+- Widget progress moves every 2 seconds instead of every second, and only when it has
+  changed. Each update is lighter for the home screen, so it uses less battery.
+
 ## [1.4.0] · 2026-12-09
 
 ### Added
@@ -145,4 +156,4 @@ Download the latest build from the [Releases page](https://github.com/Pri9has/NP
   - 8 colour themes.
 - Signed APKs are now built automatically and published to GitHub Releases.
 
-[1.4.0]: https://github.com/Pri9has/NP-Music/releases/latest
+[1.4.1]: https://github.com/Pri9has/NP-Music/releases/latest
