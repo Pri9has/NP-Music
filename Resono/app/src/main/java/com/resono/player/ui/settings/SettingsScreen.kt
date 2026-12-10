@@ -388,6 +388,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             }
         }
         item { MusicFoldersRow() }
+        item { HiddenItemsRow() }
         item {
             NavRow(Icons.Rounded.DeleteSweep, t("Clear listening history"), t("Resets Recently played and Most played")) {
                 confirmClearHistory = true

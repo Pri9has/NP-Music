@@ -3,6 +3,8 @@ package com.resono.player.ui.theme
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,8 +44,9 @@ object ThemePhoto {
     /** Copies the picture at [uri] into the app; returns the accent colour picked from it, or null. */
     fun save(context: Context, uri: Uri): Long? {
         val resolver = context.contentResolver
+        // Measure first (decoding bounds returns no bitmap, only the size).
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
@@ -51,10 +54,26 @@ object ThemePhoto {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
         val scale = MAX_SIDE.toFloat() / maxOf(decoded.width, decoded.height)
-        val bitmap = if (scale < 1f) {
+        val sized = if (scale < 1f) {
             Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
         } else {
             decoded
+        }
+        // Phone cameras store pictures sideways and note the turn in EXIF; apply it.
+        val degrees = runCatching {
+            resolver.openInputStream(uri)?.use {
+                when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90, ExifInterface.ORIENTATION_TRANSPOSE -> 90
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180
+                    ExifInterface.ORIENTATION_ROTATE_270, ExifInterface.ORIENTATION_TRANSVERSE -> 270
+                    else -> 0
+                }
+            } ?: 0
+        }.getOrDefault(0)
+        val bitmap = if (degrees != 0) {
+            Bitmap.createBitmap(sized, 0, 0, sized.width, sized.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+        } else {
+            sized
         }
         val target = file(context)
         target.parentFile?.mkdirs()

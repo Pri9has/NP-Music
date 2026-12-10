@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
         // Opening the app shows the update dialog when a newer release is out.
         appContainer.updates.onAppOpened()
         // Now and then (after a week and 20 songs), ask for a rating, unless the update message is up.
-        appContainer.help.onAppOpened { appContainer.updates.prompt.value != null }
+        appContainer.help.onAppOpened()
     }
 
     override fun onStop() {
@@ -118,9 +118,10 @@ private fun ResonoRoot(openRequests: Flow<String>, settings: AppSettings) {
         } else {
             PermissionScreen(onGranted = { hasPermission = true })
         }
+        // Help pages are drawn over the app here, inside its window.
+        AppDialogsHost()
     }
     UpdatePrompt()
-    AppDialogsHost()
 }
 
 /** The update dialog, over whatever screen is open, when a newer release is waiting. */

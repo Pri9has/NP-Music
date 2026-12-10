@@ -132,45 +132,63 @@ enum class HelpPage { FEEDBACK, FAQ, PRIVACY, TERMS }
 class HelpManager(private val context: Context, private val scope: CoroutineScope) {
     private val prefs = context.getSharedPreferences("rating", Context.MODE_PRIVATE)
 
+    /** The rating dialog (Settings › Help › Rate N Music). */
     private val _rating = MutableStateFlow(false)
     val rating: StateFlow<Boolean> = _rating.asStateFlow()
+
+    /** The rating card on Home. */
+    private val _homeCard = MutableStateFlow(false)
+    val homeCard: StateFlow<Boolean> = _homeCard.asStateFlow()
 
     private val _page = MutableStateFlow<HelpPage?>(null)
     val page: StateFlow<HelpPage?> = _page.asStateFlow()
 
-    private var asking = false
+    private val version: String = BuildConfig.VERSION_NAME
 
-    /**
-     * The app came to the front. Asks for a rating a few seconds later when it's time, unless
-     * [busy] (say, the update message is showing) by then.
-     */
-    fun onAppOpened(busy: () -> Boolean) {
-        val now = System.currentTimeMillis()
-        if (prefs.getLong(KEY_FIRST_OPEN, 0L) == 0L) prefs.edit().putLong(KEY_FIRST_OPEN, now).apply()
-        if (asking || _rating.value || !due(now)) return
-        asking = true
-        scope.launch {
-            delay(6_000)
-            asking = false
-            if (!busy() && _page.value == null && due(System.currentTimeMillis())) {
-                prefs.edit().putLong(KEY_LAST_ASKED, System.currentTimeMillis()).apply()
-                _rating.value = true
-            }
-        }
+    init {
+        noteVersion(System.currentTimeMillis())
+        refresh()
     }
 
-    private fun due(now: Long) = RatingPolicy.shouldAsk(
-        firstOpen = prefs.getLong(KEY_FIRST_OPEN, 0L),
-        songsPlayed = prefs.getInt(KEY_SONGS, 0),
-        lastAsked = prefs.getLong(KEY_LAST_ASKED, 0L),
-        rated = prefs.getBoolean(KEY_RATED, false),
-        now = now,
-    )
+    /** Remembers when this version was first opened, and whether it came as an update. */
+    private fun noteVersion(now: Long) {
+        if (prefs.getString(KEY_VERSION, null) == version) return
+        // 1.7.0 kept no version: a stored first-open time means the app was used before.
+        val usedBefore = prefs.getString(KEY_VERSION, null) != null || prefs.getLong(KEY_FIRST_OPEN, 0L) > 0L
+        val edit = prefs.edit()
+            .putString(KEY_VERSION, version)
+            .putLong(KEY_VERSION_SINCE, now)
+            .putInt(KEY_SONGS_SINCE_VERSION, 0)
+            .putBoolean(KEY_UPDATED, usedBefore)
+            .remove(KEY_SNOOZED)
+        if (prefs.getLong(KEY_FIRST_OPEN, 0L) == 0L) edit.putLong(KEY_FIRST_OPEN, now)
+        // A rating given in 1.7.0 counts for that version.
+        if (prefs.getBoolean(KEY_RATED, false) && prefs.getString(KEY_RATED_VERSION, null) == null) {
+            edit.putString(KEY_RATED_VERSION, "1.7.0")
+        }
+        edit.apply()
+    }
 
-    /** A new song started (counted towards "20 songs played"). */
+    /** Shows or hides the Home card for the current time and counts. */
+    fun refresh() {
+        _homeCard.value = RatingPolicy.shouldShowCard(
+            version = version,
+            versionSince = prefs.getLong(KEY_VERSION_SINCE, 0L),
+            songsSinceVersion = prefs.getInt(KEY_SONGS_SINCE_VERSION, 0),
+            updated = prefs.getBoolean(KEY_UPDATED, false),
+            ratedVersion = prefs.getString(KEY_RATED_VERSION, null),
+            snoozedAt = prefs.getLong(KEY_SNOOZED, 0L),
+            now = System.currentTimeMillis(),
+        )
+    }
+
+    /** The app came to the front. */
+    fun onAppOpened() = refresh()
+
+    /** A new song started. */
     fun songStarted() {
-        val n = prefs.getInt(KEY_SONGS, 0)
-        if (n < 10_000) prefs.edit().putInt(KEY_SONGS, n + 1).apply()
+        val n = prefs.getInt(KEY_SONGS_SINCE_VERSION, 0)
+        if (n < 10_000) prefs.edit().putInt(KEY_SONGS_SINCE_VERSION, n + 1).apply()
     }
 
     /** Settings › Help › Rate N Music. */
@@ -178,13 +196,24 @@ class HelpManager(private val context: Context, private val scope: CoroutineScop
         _rating.value = true
     }
 
-    fun closeRating(asked: Boolean = true) {
-        if (asked) prefs.edit().putLong(KEY_LAST_ASKED, System.currentTimeMillis()).apply()
+    fun closeRating() {
         _rating.value = false
     }
 
+    /** "Not now" on the Home card: it comes back in a few days. */
+    fun snoozeCard() {
+        prefs.edit().putLong(KEY_SNOOZED, System.currentTimeMillis()).apply()
+        _homeCard.value = false
+    }
+
+    /** The Home card's thank-you was closed. */
+    fun closeCard() {
+        _homeCard.value = false
+    }
+
+    /** Sends the stars; the card stays away until the next version. */
     fun submitRating(stars: Int) {
-        prefs.edit().putBoolean(KEY_RATED, true).putInt(KEY_STARS, stars).apply()
+        prefs.edit().putBoolean(KEY_RATED, true).putInt(KEY_STARS, stars).putString(KEY_RATED_VERSION, version).apply()
         Forms.sendRating(context, stars)
     }
 
@@ -200,9 +229,13 @@ class HelpManager(private val context: Context, private val scope: CoroutineScop
 
     private companion object {
         const val KEY_FIRST_OPEN = "first_open"
-        const val KEY_SONGS = "songs_played"
-        const val KEY_LAST_ASKED = "last_asked"
         const val KEY_RATED = "rated"
         const val KEY_STARS = "stars"
+        const val KEY_VERSION = "version"
+        const val KEY_VERSION_SINCE = "version_since"
+        const val KEY_SONGS_SINCE_VERSION = "songs_since_version"
+        const val KEY_UPDATED = "updated"
+        const val KEY_RATED_VERSION = "rated_version"
+        const val KEY_SNOOZED = "snoozed_at"
     }
 }

@@ -17,6 +17,7 @@ import com.resono.player.data.db.toSong
 import com.resono.player.data.scanner.FolderScanner
 import com.resono.player.data.scanner.MediaStoreScanner
 import com.resono.player.data.scanner.MusicFolder
+import com.resono.player.data.scanner.HiddenItems
 import com.resono.player.data.scanner.MusicFolders
 import com.resono.player.domain.model.ExternalTracks
 import android.net.Uri
@@ -55,6 +56,9 @@ class LibraryRepository(
 
     /** Folders the user added for formats Android's media index leaves out. */
     val musicFolders = MusicFolders(context)
+
+    /** Songs and folders the user hid from the library. */
+    val hidden = HiddenItems(context)
     private val scanMutex = Mutex()
     private val _scanState = MutableStateFlow(ScanState())
     val scanState: StateFlow<ScanState> = _scanState.asStateFlow()
@@ -161,6 +165,28 @@ class LibraryRepository(
 
     suspend fun clearHistory() = withContext(Dispatchers.IO) { statsDao.clearHistory() }
 
+    /** Hides [song] from the library (the file stays where it is). */
+    suspend fun hideSong(song: Song) {
+        hidden.hideSong(song.path)
+        scan()
+    }
+
+    /** Hides every song in [folder] and its subfolders. */
+    suspend fun hideFolder(folder: String) {
+        hidden.hideFolder(folder)
+        scan()
+    }
+
+    suspend fun showSong(path: String) {
+        hidden.showSong(path)
+        scan()
+    }
+
+    suspend fun showFolder(folder: String) {
+        hidden.showFolder(folder)
+        scan()
+    }
+
     /** Full rescan; skips the database write when nothing changed. */
     suspend fun scan() = scanMutex.withLock {
         withContext(Dispatchers.IO) {
@@ -172,7 +198,8 @@ class LibraryRepository(
                 val fromFolders = if (folders.isEmpty()) emptyList() else folderScanner.scan(folders, existing)
                 // A file both indexes know comes from the folder scan, which reads its tags properly.
                 val folderPaths = fromFolders.mapTo(HashSet()) { it.path.lowercase() }
-                val scanned = media.filterNot { it.path.lowercase() in folderPaths } + fromFolders
+                val scanned = (media.filterNot { it.path.lowercase() in folderPaths } + fromFolders)
+                    .filterNot { hidden.isHidden(it.path, it.folder) }
                 if (scanned.size != existing.size || scanned.toSet() != existing.toSet()) {
                     db.withTransaction {
                         songDao.deleteAll()

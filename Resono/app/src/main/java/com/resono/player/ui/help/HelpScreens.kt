@@ -68,6 +68,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,9 +92,13 @@ fun AppDialogsHost() {
         RatingDialog(
             onLater = { help.closeRating() },
             onSubmit = { help.submitRating(it) },
-            onDone = { help.closeRating(asked = false) },
+            onDone = {
+                help.closeRating()
+                help.refresh()
+            },
             onFeedback = {
-                help.closeRating(asked = false)
+                help.closeRating()
+                help.refresh()
                 help.open(HelpPage.FEEDBACK)
             },
         )
@@ -108,12 +118,39 @@ private val labels = listOf("Tap a star", "Not for me", "Could be better", "It's
 
 @Composable
 private fun RatingDialog(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: () -> Unit, onFeedback: () -> Unit) {
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        RatingPanel(onLater, onSubmit, onDone, onFeedback, Modifier.padding(horizontal = 20.dp).widthIn(max = 420.dp))
+    }
+}
+
+/** The rating card on Home: the same panel as the dialog, shown when it's time to ask. */
+@Composable
+fun RatingHomeCard(modifier: Modifier = Modifier) {
+    val help = LocalContext.current.appContainer.help
+    val show by help.homeCard.collectAsStateWithLifecycle()
+    AnimatedVisibility(visible = show, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        RatingPanel(
+            onLater = help::snoozeCard,
+            onSubmit = help::submitRating,
+            onDone = help::closeCard,
+            onFeedback = {
+                help.closeCard()
+                help.open(HelpPage.FEEDBACK)
+            },
+            modifier = modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Stars, Not now and Submit, then a thank-you (with a way to send feedback after a low rating). */
+@Composable
+private fun RatingPanel(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: () -> Unit, onFeedback: () -> Unit, modifier: Modifier) {
     var stars by rememberSaveable { mutableIntStateOf(0) }
     var sent by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = { if (sent) onDone() else onLater() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    run {
         Surface(
-            modifier = Modifier.padding(horizontal = 20.dp).widthIn(max = 420.dp),
+            modifier = modifier,
             shape = RoundedCornerShape(28.dp),
             color = scheme.surfaceContainerHigh,
         ) {
@@ -221,16 +258,17 @@ private fun DoneBadge(size: Int = 56) {
 /** A full-screen page with a back arrow and a title. */
 @Composable
 private fun FullScreenPage(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        val background = MaterialTheme.colorScheme.background.let { if (it.alpha < 0.99f) Color(0xFF0E0E12) else it }
-        Surface(Modifier.fillMaxSize(), color = background) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-                Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("Back")) }
-                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
-                }
-                content()
+    // Drawn over the app inside its own window (not a dialog window), so the status bar,
+    // navigation bar and keyboard insets are known and nothing ends up behind them.
+    BackHandler(onBack = onClose)
+    val background = MaterialTheme.colorScheme.background.let { if (it.alpha < 0.99f) Color(0xFF0E0E12) else it }
+    Surface(Modifier.fillMaxSize(), color = background) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+            Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("Back")) }
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
             }
+            content()
         }
     }
 }

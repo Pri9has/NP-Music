@@ -28,6 +28,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -446,6 +453,64 @@ internal fun LegalRows() {
     val help = LocalContext.current.appContainer.help
     NavRow(Icons.Rounded.PrivacyTip, t("Privacy Policy"), t("What N Music keeps on your phone and what it sends")) { help.open(HelpPage.PRIVACY) }
     NavRow(Icons.Rounded.Description, t("Terms of use"), t("The rules for using N Music")) { help.open(HelpPage.TERMS) }
+}
+
+// endregion
+
+// region Hidden songs
+
+/** Settings › Library: songs and folders hidden from the library, each can be shown again. */
+@Composable
+internal fun HiddenItemsRow() {
+    val container = LocalContext.current.appContainer
+    val songs by container.library.hidden.songs.collectAsStateWithLifecycle()
+    val folders by container.library.hidden.folders.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    val total = songs.size + folders.size
+    NavRow(
+        Icons.Rounded.VisibilityOff,
+        t("Hidden songs"),
+        if (total == 0) t("Hide a song or folder from its ⋮ menu") else t("{0} hidden · tap to show them again", total),
+    ) { open = true }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(t("Hidden songs")) },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    if (total == 0) {
+                        Text(t("Nothing is hidden. To hide another app's recordings or backups that show up as music, use Hide song or Hide folder in a song's ⋮ menu."))
+                    }
+                    folders.sorted().forEach { folder ->
+                        HiddenLine(Icons.Rounded.FolderOff, folder.substringAfterLast('/').ifEmpty { folder }, folder) {
+                            container.appScope.launch { container.library.showFolder(folder) }
+                        }
+                    }
+                    songs.sorted().forEach { path ->
+                        HiddenLine(Icons.Rounded.MusicOff, path.substringAfterLast('/'), path.substringBeforeLast('/', "")) {
+                            container.appScope.launch { container.library.showSong(path) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(t("Done")) } },
+        )
+    }
+}
+
+@Composable
+private fun HiddenLine(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, detail: String, onShow: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotEmpty()) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        TextButton(onClick = onShow) { Text(t("Show")) }
+    }
 }
 
 // endregion

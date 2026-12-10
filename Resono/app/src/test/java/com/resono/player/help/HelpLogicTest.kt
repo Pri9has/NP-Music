@@ -9,22 +9,31 @@ class HelpLogicTest {
     private val day = 24L * 60 * 60 * 1000
     private val start = 1_700_000_000_000L
 
+    private fun show(since: Long, songs: Int, updated: Boolean, rated: String? = null, snoozed: Long = 0, now: Long) =
+        RatingPolicy.shouldShowCard("1.8.0", since, songs, updated, rated, snoozed, now)
+
     @Test
-    fun asksOnlyAfterAWeekAndTwentySongs() {
-        assertFalse(RatingPolicy.shouldAsk(start, 50, 0, false, start + 6 * day))
-        assertFalse(RatingPolicy.shouldAsk(start, 19, 0, false, start + 30 * day))
-        assertTrue(RatingPolicy.shouldAsk(start, 20, 0, false, start + 7 * day))
-        assertFalse(RatingPolicy.shouldAsk(0, 100, 0, false, start))
+    fun newUsersSeeTheCardAfterThreeDaysAndTenSongs() {
+        assertFalse(show(start, 50, updated = false, now = start + 2 * day))
+        assertFalse(show(start, 9, updated = false, now = start + 10 * day))
+        assertTrue(show(start, 10, updated = false, now = start + 3 * day))
     }
 
     @Test
-    fun notNowWaitsAMonthAndARatingEndsIt() {
-        val asked = start + 8 * day
-        assertFalse(RatingPolicy.shouldAsk(start, 40, asked, false, asked + 29 * day))
-        assertTrue(RatingPolicy.shouldAsk(start, 40, asked, false, asked + 30 * day))
-        assertFalse(RatingPolicy.shouldAsk(start, 40, asked, true, asked + 300 * day))
+    fun afterAnUpdateItComesBackSoonerUnlessThisVersionWasRated() {
+        assertTrue(show(start, 5, updated = true, rated = "1.7.0", now = start + 2 * day))
+        assertFalse(show(start, 5, updated = true, rated = "1.8.0", now = start + 30 * day))
+        assertFalse(show(start, 4, updated = true, now = start + 30 * day))
+    }
+
+    @Test
+    fun notNowHidesItForFiveDays() {
+        val snoozed = start + 4 * day
+        assertFalse(show(start, 20, updated = false, snoozed = snoozed, now = snoozed + 4 * day))
+        assertTrue(show(start, 20, updated = false, snoozed = snoozed, now = snoozed + 5 * day))
         // A clock set backwards never blocks it for good.
-        assertTrue(RatingPolicy.shouldAsk(start, 40, asked, false, asked - day))
+        assertTrue(show(start, 20, updated = false, snoozed = snoozed, now = snoozed - day))
+        assertFalse(show(0, 20, updated = false, now = start))
     }
 
     @Test

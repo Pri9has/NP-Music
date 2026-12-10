@@ -17,6 +17,10 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.VisibilityOff
+import com.resono.player.appContainer
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
@@ -117,6 +121,8 @@ fun SongMenuButton(song: Song, extraItems: List<ExtraMenuItem> = emptyList()) {
     val actions = LocalSongActions.current
     val isFavorite = song.id in LocalFavoriteIds.current
     var expanded by remember { mutableStateOf(false) }
+    var confirmHideFolder by remember { mutableStateOf(false) }
+    val container = androidx.compose.ui.platform.LocalContext.current.appContainer
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(Icons.Rounded.MoreVert, contentDescription = t("More options for {0}", song.title))
@@ -148,7 +154,35 @@ fun SongMenuButton(song: Song, extraItems: List<ExtraMenuItem> = emptyList()) {
                     MenuItem(item.label, item.icon) { expanded = false; item.onClick() }
                 }
             }
+            HorizontalDivider()
+            MenuItem(t("Hide song"), Icons.Rounded.VisibilityOff) {
+                expanded = false
+                container.appScope.launch {
+                    container.library.hideSong(song)
+                    container.events.show(t("“{0}” is hidden. Show it again in Settings › Library › Hidden songs.", song.title))
+                }
+            }
+            MenuItem(t("Hide folder"), Icons.Rounded.FolderOff) {
+                expanded = false
+                confirmHideFolder = true
+            }
         }
+    }
+    if (confirmHideFolder) {
+        val folderName = song.folder.trimEnd('/').substringAfterLast('/').ifEmpty { song.folder }
+        ConfirmDialog(
+            title = t("Hide the folder “{0}”?", folderName),
+            message = t("Songs in this folder and its subfolders won't show in N Music. The files stay on your phone, and you can show them again in Settings › Library › Hidden songs."),
+            confirmLabel = t("Hide"),
+            onDismiss = { confirmHideFolder = false },
+            onConfirm = {
+                confirmHideFolder = false
+                container.appScope.launch {
+                    container.library.hideFolder(song.folder)
+                    container.events.show(t("Folder “{0}” is hidden", folderName))
+                }
+            },
+        )
     }
 }
 
