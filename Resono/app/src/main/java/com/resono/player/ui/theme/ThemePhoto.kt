@@ -156,7 +156,8 @@ fun PhotoBackdrop(settings: AppSettings) {
     val picture by produceState<ImageBitmap?>(null, settings.photoVersion, settings.photoBlur) {
         value = withContext(Dispatchers.Default) { runCatching { ThemePhoto.load(context, settings.photoBlur)?.asImageBitmap() }.getOrNull() }
     }
-    Box(Modifier.fillMaxSize()) {
+    // A dark base shows while the photo loads, or if its file is gone (say, after a restore).
+    Box(Modifier.fillMaxSize().background(Color(0xFF0E0E12))) {
         picture?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize())
         }
