@@ -25,7 +25,14 @@ android {
                 path = file("src/main/jni/CMakeLists.txt")
             }
         }
-        (System.getenv("ANDROID_NDK_LATEST_HOME") ?: System.getenv("ANDROID_NDK_HOME"))?.let { ndkPath = it }
+        // Use the same NDK build_ffmpeg.sh used (CI: the runner's newest), and tell AGP its version.
+        (System.getenv("ANDROID_NDK_LATEST_HOME") ?: System.getenv("ANDROID_NDK_HOME"))?.let { path ->
+            ndkPath = path
+            file("$path/source.properties").takeIf { it.exists() }?.readLines()
+                ?.firstOrNull { it.startsWith("Pkg.Revision") }
+                ?.substringAfter('=')?.trim()
+                ?.let { ndkVersion = it }
+        }
     }
 
     compileOptions {

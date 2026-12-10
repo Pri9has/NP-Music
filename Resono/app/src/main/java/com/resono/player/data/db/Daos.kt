@@ -8,6 +8,8 @@ import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+data class ExternalUriRow(val id: Long, val contentUri: String)
+
 @Dao
 interface SongDao {
     @Query("SELECT * FROM songs ORDER BY title COLLATE NOCASE")
@@ -25,6 +27,10 @@ interface SongDao {
 
     @Query("SELECT id, path FROM songs")
     suspend fun getAllPaths(): List<SongPath>
+
+    /** Songs from the user's music folders and where to play them from. */
+    @Query("SELECT id, contentUri FROM songs WHERE contentUri IS NOT NULL")
+    fun observeExternalUris(): Flow<List<ExternalUriRow>>
 
     @Query("DELETE FROM songs")
     suspend fun deleteAll()

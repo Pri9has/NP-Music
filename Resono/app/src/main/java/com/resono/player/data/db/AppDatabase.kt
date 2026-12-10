@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LyricsEntity::class,
         CustomArtworkEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -54,11 +54,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 adds songs from the user's music folders (APE, WavPack, DSD, AIFF), played by URI. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `songs` ADD COLUMN `contentUri` TEXT")
+            }
+        }
+
         // When the schema changes, bump the version and add a Migration so user
         // playlists, favourites, history and lyrics survive app updates.
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "resono.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }
