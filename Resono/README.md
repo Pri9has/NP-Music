@@ -401,10 +401,12 @@ balance → soft limiter. Everything lives on the **Sound** screen, in three tab
   Chromecast, headset button mapping, volume-key controls, app shortcuts, CUE sheets
 - 🔜 **Phase 8:** tests, profiling, baseline profiles and Play Store release preparation
 
-Already available from Phase 6: 8 colour themes (Premium Dark, Minimal Black, AMOLED
-Black, Midnight Purple, Ocean Blue, Sunset, Soft Light, Pastel), 8 accent colours,
-Material You dynamic colour on Android 12+, and album-art-tinted backgrounds on Now
-Playing.
+Already available from Phase 6: 13 colour themes (Premium Dark, Minimal Black, AMOLED
+Black, Midnight Purple, Ocean Blue, Sunset, Forest, Crimson, Graphite, Mocha, Soft Light,
+Pastel, Sand), a photo theme from the gallery, 15 accent colours, Material You dynamic
+colour on Android 12+, album-art-tinted backgrounds on Now Playing, ReplayGain
+(track/album/smart), and the interface in English, Bangla and Hindi (English-keyed
+tables in `assets/i18n`, looked up through `t()`).
 
 ---
 

@@ -115,7 +115,9 @@
 - Speed (0.5–2×) and pitch (±12 semitones)
 - Sleep timer with fade-out or "finish this song"
 - **Gestures:** double-tap the cover to skip ±5 or ±10 s, swipe up or down to change the volume
-- Notification, lock-screen, headset and Bluetooth controls, and resume where you left off
+- **ReplayGain:** Track, Album or Smart mode, a pre-amp and clipping protection, for an even loudness across songs
+- Notification, lock-screen, headset and Bluetooth controls, and resume where you left off.
+  Add **Favourite, Shuffle or Repeat** buttons to the notification
 - Broken files are skipped instead of stopping the music
 - **Formats:** MP3, AAC/M4A, FLAC, ALAC, WAV, AIFF, Ogg Vorbis, Opus, **APE**, **WavPack** and
   **DSD (DSF/DFF, DSD64–512)**, on every phone
@@ -168,8 +170,14 @@
 - Songs are matched by path, title, artist and length, so backups work across phones. Music files are never copied or changed
 
 ### 🎨 Look and feel
-- 8 colour themes, including AMOLED black, and 8 accent colours
+- 13 colour themes, including AMOLED black, and 15 accent colours
+- **Your own photo as the theme**, with its accent colour picked from the photo, and adjustable darkening and blur
 - Material You dynamic colour on Android 12+
+- **English, বাংলা and हिन्दी**
+
+### 💬 Help
+- FAQ, in-app feedback and a one-tap star rating (Settings → Help)
+- [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md) in Settings → About
 
 The full feature list, with technical details, is in [`Resono/README.md`](Resono/README.md).
 
@@ -190,10 +198,11 @@ again the next day. A notification also tells you when the app isn't open, and y
 N Music has **no ads, no account, no analytics and no tracking**. Everything it keeps
 (library, playlists, lyrics, covers and settings) stays on your phone.
 
-The app makes only two kinds of network request: the lyrics lookup, which sends the song's
+The app makes only these network requests: the lyrics lookup, which sends the song's
 title, artist, album and duration to [LRCLIB](https://lrclib.net), and the update check, which
-reads the public list of N Music releases on GitHub. Both can be turned off.
-Read the full [privacy policy](PRIVACY.md).
+reads the public list of N Music releases on GitHub. Both can be turned off. A star rating or a
+feedback message goes to the developer only when you choose to send one.
+Read the full [privacy policy](PRIVACY.md) and the [terms of use](TERMS.md).
 
 ## Tech stack
 
@@ -256,7 +265,8 @@ NP-Music/
 - [x] Home-screen widgets, and backup and restore
 - [x] Parametric EQ, compressor and reverb
 - [x] APE, WavPack, DSD, AIFF and ALAC on every phone
-- [ ] Crossfade and ReplayGain
+- [x] ReplayGain, photo theme, more themes, Bangla and Hindi, in-app help and feedback
+- [ ] Crossfade
 - [ ] Tag editing and online artwork lookup
 - [ ] Android Auto and Chromecast
 - [ ] CUE sheets, a 24-bit DSP path and bit-perfect USB DAC output
