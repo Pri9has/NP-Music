@@ -44,4 +44,5 @@ android {
 dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.decoder)
+    implementation(libs.androidx.annotation)
 }
