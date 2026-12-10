@@ -47,7 +47,7 @@
 |---|---|
 | 🎤 **Synced lyrics** | Line-by-line and word-by-word karaoke in 7 animated styles, found automatically from LRCLIB |
 | 🌈 **Dynamic cover art** | The album cover moves with the music, driven by real-time audio analysis |
-| 🎚️ **Resono DSP engine** | 10-band equalizer, 14 presets, bass and treble, stereo width and a limiter, the same on every phone |
+| 🎚️ **Resono DSP engine** | Graphic and parametric EQ, compressor, reverb, stereo width and a limiter, the same on every phone |
 | 🖼️ **Five display modes** | Plain or dynamic cover, with or without lyrics, each with its own background |
 | ✂️ **Cover editor** | Crop, rotate, straighten and fix perspective on any album or playlist cover |
 | 🏠 **Home-screen widgets** | Mini Player, a spinning Vinyl and Compact, in the same colours as your Now Playing screen |
@@ -68,6 +68,16 @@
     <td align="center"><img src="docs/screenshots/crop_editor.png" width="200" alt="Cover crop editor"><br><sub><b>Cover crop editor</b></sub></td>
     <td align="center"><img src="docs/screenshots/backgrounds.png" width="200" alt="Background settings per display mode"><br><sub><b>Backgrounds per mode</b></sub></td>
     <td align="center"><img src="docs/screenshots/playlist.png" width="200" alt="Playlist with a custom cover"><br><sub><b>Custom playlist covers</b></sub></td>
+  </tr>
+</table>
+
+### Sound: equalizer, compressor and reverb
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/parametric.png" width="250" alt="Parametric EQ with draggable bands over the live spectrum"><br><sub><b>Parametric EQ over the live spectrum</b></sub></td>
+    <td align="center"><img src="docs/screenshots/compressor.png" width="250" alt="Compressor curve and gain-reduction meter"><br><sub><b>Compressor with a live meter</b></sub></td>
+    <td align="center"><img src="docs/screenshots/reverb.png" width="250" alt="Reverb decay shape and settings"><br><sub><b>Reverb, small room to cathedral</b></sub></td>
   </tr>
 </table>
 
@@ -109,10 +119,14 @@
 - Broken files are skipped instead of stopping the music
 
 ### 🎚️ Sound: the Resono DSP engine
-- **10-band graphic EQ** from 31 Hz to 16 kHz, ±12 dB, with a live response curve
-- **14 presets**, plus your own saved presets
+- **Graphic EQ:** 10 bands from 31 Hz to 16 kHz, ±12 dB, with 14 presets and your own
+- **Parametric EQ:** up to 8 bands (bell, shelves, low and high cut), 20 Hz–20 kHz, ±15 dB, Q 0.3–12.
+  Drag points on the curve over a **live spectrum** of the music
+- **Compressor:** threshold, ratio, attack, release, soft knee and auto makeup, with a live curve and
+  gain-reduction meter. Presets include **Night mode** for quiet listening
+- **Reverb:** room size, damping, pre-delay and width, with a picture of the decay. Small room to Cathedral
 - Preamp, bass and treble shelves, balance, stereo width (0–200 %) and mono
-- Soft limiter and click-free control changes
+- Soft limiter and click-free control changes; switched-off effects fade out
 - Runs inside the player itself, so it sounds the same on every phone and every output
 - An audio info sheet shows the real codec, sample rate, bit depth and output device
 
@@ -184,13 +198,13 @@ Read the full [privacy policy](PRIVACY.md).
 | Language | Kotlin 2.0 |
 | UI | Jetpack Compose, Material 3 |
 | Playback | AndroidX Media3 (ExoPlayer and MediaSessionService) |
-| Audio processing | Custom DSP: biquad EQ, shelves, stereo width, limiter and FFT analyser |
+| Audio processing | Custom DSP: graphic and parametric biquad EQ, feed-forward compressor, Freeverb-style reverb, stereo width, limiter and FFT analyser |
 | Storage | Room, DataStore |
 | Images | Coil |
 | Architecture | MVVM with a single source of truth for playback state through a `MediaController` |
 | CI/CD | GitHub Actions: a signed, R8-optimised APK on every release |
 | Widgets | Native App Widgets (RemoteViews) sharing the app's theme and colour maths |
-| Tests | 110 JVM unit tests (DSP maths, playlist parsing, lyrics, crop geometry, widget colours, backup song matching and more) |
+| Tests | 138 JVM unit tests (DSP filters, compressor and reverb behaviour, playlist parsing, lyrics, crop geometry, widget colours, backup song matching and more) |
 
 ## Build from source
 
@@ -235,8 +249,8 @@ NP-Music/
 - [x] Dynamic cover art and five display modes
 - [x] Cover editor and custom playlist covers
 - [x] Home-screen widgets, and backup and restore
+- [x] Parametric EQ, compressor and reverb
 - [ ] Crossfade and ReplayGain
-- [ ] Parametric EQ, reverb and compressor
 - [ ] Tag editing and online artwork lookup
 - [ ] Android Auto and Chromecast
 - [ ] APE, DSD and ALAC on every device

@@ -90,6 +90,7 @@ class PlaybackService : MediaSessionService() {
             },
             analyzer = container.spectrum,
             clock = container.audioClock,
+            meters = container.dspMeters,
         )
 
         // Audio-only renderer whose sink runs our DSP before Android's mixer.

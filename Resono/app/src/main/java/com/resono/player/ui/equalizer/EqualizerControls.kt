@@ -16,12 +16,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.resono.player.audio.dsp.DspParams
 import com.resono.player.audio.dsp.EqDesign
@@ -109,12 +109,16 @@ fun VerticalFader(
     }
 }
 
-/** Frequency response of the current EQ, computed from the same filters the DSP uses. */
+/**
+ * Frequency response of the current EQ, computed from the same filters the DSP uses,
+ * over the live spectrum of what is playing.
+ */
 @Composable
-fun ResponseCurve(params: DspParams, modifier: Modifier = Modifier) {
+internal fun ResponseCurve(params: DspParams, modifier: Modifier = Modifier, spectrum: LiveSpectrum? = null) {
     val scheme = MaterialTheme.colorScheme
     val accent = if (params.enabled) scheme.primary else scheme.onSurfaceVariant
-    val grid = scheme.onSurface.copy(alpha = 0.10f)
+    val ink = scheme.onSurface
+    val measurer = rememberTextMeasurer()
     val frequencies = remember {
         val count = 160
         DoubleArray(count) { i -> 20.0 * 10.0.pow(i * log10(20_000.0 / 20.0) / (count - 1)) }
@@ -122,25 +126,16 @@ fun ResponseCurve(params: DspParams, modifier: Modifier = Modifier) {
     val response = remember(params) { EqDesign.response(params, frequencies) }
     val maxDb = 15f
 
-    Canvas(modifier.fillMaxWidth().height(140.dp)) {
+    Canvas(modifier.fillMaxWidth().height(170.dp)) {
         val w = size.width
         val h = size.height
-        fun yOf(db: Double) = (h / 2f - (db.toFloat().coerceIn(-maxDb, maxDb) / maxDb) * (h / 2f - 4.dp.toPx()))
+        fun yOf(db: Double) = (h / 2f - (db.toFloat().coerceIn(-maxDb, maxDb) / maxDb) * (h / 2f - 10.dp.toPx()))
         val minLog = log10(20.0)
         val maxLog = log10(20_000.0)
         fun xOf(f: Double) = ((log10(f) - minLog) / (maxLog - minLog)).toFloat() * w
 
-        // Grid: 0 / ±6 / ±12 dB and decade lines.
-        listOf(-12.0, -6.0, 0.0, 6.0, 12.0).forEach { db ->
-            drawLine(
-                grid, Offset(0f, yOf(db)), Offset(w, yOf(db)),
-                strokeWidth = if (db == 0.0) 1.5.dp.toPx() else 1.dp.toPx(),
-                pathEffect = if (db == 0.0) null else PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
-            )
-        }
-        listOf(100.0, 1_000.0, 10_000.0).forEach { f ->
-            drawLine(grid, Offset(xOf(f), 0f), Offset(xOf(f), h), strokeWidth = 1.dp.toPx())
-        }
+        if (spectrum != null) drawLiveSpectrum(spectrum, ::xOf, ink)
+        drawEqGrid(::xOf, ::yOf, ink, measurer)
 
         val line = Path()
         val fill = Path()

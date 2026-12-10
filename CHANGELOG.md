@@ -3,6 +3,41 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.5.0] · 2026-12-10
+
+### Added
+- **Parametric EQ** (Sound → Equalizer → Parametric):
+  - Up to 8 bands, each a Bell, Low shelf, High shelf, Low cut or High cut.
+  - Frequency from 20 Hz to 20 kHz, ±15 dB gain, and Q from 0.3 to 12.
+  - Shape the sound right on the graph: drag a numbered point, tap empty space to add a
+    band, or double-tap a point to flatten it.
+  - The live spectrum of what's playing shows behind the curve. Each band's own shape is
+    drawn, the selected one highlighted.
+  - The band editor has filter-shape icons, frequency/gain/Q sliders with semitone
+    nudges, and switches to bypass or remove a band.
+  - Seven tuned presets (Flat, Warm, Clarity, Vocal presence, Bass punch, Air, Late night),
+    each with a safe preamp, plus your own saved presets.
+- **Compressor**:
+  - Stereo-linked, with a soft knee.
+  - Threshold, ratio, attack, release, knee, and automatic or manual makeup gain.
+  - A live graph shows the compressor curve, threshold and knee, with a dot that follows
+    the music. A gain-reduction meter shows how hard it is working.
+  - Presets: Gentle, Punchy, Night mode, Voice and Loudness.
+- **Reverb**:
+  - Room size, damping, pre-delay, width and amount.
+  - Bass is kept out of the reverb, so low notes stay tight.
+  - A graph shows the reverb's shape: dry sound, pre-delay, early echoes and a decay tail
+    with its time in seconds.
+  - Presets: Small room, Studio, Hall, Plate and Cathedral.
+- The live spectrum also shows behind the graphic EQ curve.
+
+### Changed
+- The Equalizer screen is now **Sound**, with three tabs: Equalizer, Compressor and Reverb.
+  A dot marks each effect that is on, and reset works on the tab you're on.
+- Stereo controls (balance, width, mono) moved to the Reverb tab.
+- Effects that are switched off fade out instead of stopping dead. The audio thread
+  skips filters that aren't in use.
+
 ## [1.4.1] · 2026-12-10
 
 ### Fixed
@@ -156,4 +191,4 @@ Download the latest build from the [Releases page](https://github.com/Pri9has/NP
   - 8 colour themes.
 - Signed APKs are now built automatically and published to GitHub Releases.
 
-[1.4.1]: https://github.com/Pri9has/NP-Music/releases/latest
+[1.5.0]: https://github.com/Pri9has/NP-Music/releases/latest

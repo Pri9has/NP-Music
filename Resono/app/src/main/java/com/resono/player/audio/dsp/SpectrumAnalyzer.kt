@@ -62,6 +62,22 @@ class SpectrumAnalyzer {
         users.updateAndGet { max(0, it - 1) }
     }
 
+    private val fineUsers = AtomicInteger(0)
+
+    /**
+     * Also computes a detailed spectrum ([FINE_BANDS] log-spaced bands from 20 Hz to
+     * 20 kHz) for the equalizer screen. Pair with [releaseFine].
+     */
+    fun acquireFine() {
+        fineUsers.incrementAndGet()
+        acquire()
+    }
+
+    fun releaseFine() {
+        fineUsers.updateAndGet { max(0, it - 1) }
+        release()
+    }
+
     // region Audio-thread state
     private var sampleRate = 0
     private var size = 0
@@ -85,6 +101,13 @@ class SpectrumAnalyzer {
     private val lock = Any()
     private val historyPts = LongArray(HISTORY)
     private val historyLevels = Array(HISTORY) { FloatArray(BANDS + 1) }
+
+    // Detailed spectrum for the equalizer screen: smoothed dBFS per band, newest only.
+    private val fineStart = IntArray(FINE_BANDS)
+    private val fineEnd = IntArray(FINE_BANDS)
+    private val fineWork = FloatArray(FINE_BANDS)
+    private val fineLevels = FloatArray(FINE_BANDS) { FINE_FLOOR_DB }
+    private var fineNanos = 0L
     private var historyHead = 0
     private var historyCount = 0
     // endregion
@@ -104,6 +127,12 @@ class SpectrumAnalyzer {
         for (b in 0 until BANDS) {
             bandStart[b] = (BAND_EDGES_HZ[b] / binHz).roundToInt().coerceIn(1, nyquistBin - 1)
             bandEnd[b] = (BAND_EDGES_HZ[b + 1] / binHz).roundToInt().coerceIn(bandStart[b] + 1, nyquistBin)
+        }
+        for (b in 0 until FINE_BANDS) {
+            val lo = FINE_MIN_HZ * (FINE_MAX_HZ / FINE_MIN_HZ).pow(b.toDouble() / FINE_BANDS)
+            val hi = FINE_MIN_HZ * (FINE_MAX_HZ / FINE_MIN_HZ).pow((b + 1).toDouble() / FINE_BANDS)
+            fineStart[b] = (lo / binHz).roundToInt().coerceIn(1, nyquistBin - 1)
+            fineEnd[b] = (hi / binHz).roundToInt().coerceIn(fineStart[b] + 1, nyquistBin)
         }
         peakDb.fill(PEAK_FLOOR_DB)
         reset()
@@ -169,6 +198,8 @@ class SpectrumAnalyzer {
         }
         levels[BANDS] = normalise(BANDS, 10.0 * log10(2.0 * energy / size + 1e-12))
 
+        if (fineUsers.get() > 0) analyseFine(scale)
+
         val centreUs = anchorPtsUs + (samplesSinceAnchor - size / 2) * 1_000_000L / sampleRate
         synchronized(lock) {
             historyPts[historyHead] = centreUs
@@ -176,6 +207,35 @@ class SpectrumAnalyzer {
             historyHead = (historyHead + 1) % HISTORY
             if (historyCount < HISTORY) historyCount++
         }
+    }
+
+    /** Fills the detailed bands from the current FFT, rising fast and falling smoothly like a meter. */
+    private fun analyseFine(scale: Double) {
+        val frameSeconds = hop.toDouble() / sampleRate
+        val fall = (FINE_FALL_DB_PER_S * frameSeconds).toFloat()
+        for (b in 0 until FINE_BANDS) {
+            var power = 0.0
+            for (k in fineStart[b] until fineEnd[b]) power = max(power, re[k] * re[k] + im[k] * im[k])
+            fineWork[b] = (10.0 * log10(power * scale + 1e-14)).toFloat().coerceAtLeast(FINE_FLOOR_DB)
+        }
+        synchronized(lock) {
+            for (b in 0 until FINE_BANDS) {
+                val target = fineWork[b]
+                val current = fineLevels[b]
+                fineLevels[b] = if (target > current) current + (target - current) * 0.6f else max(target, current - fall)
+            }
+            fineNanos = System.nanoTime()
+        }
+    }
+
+    /**
+     * Copies the detailed spectrum (dBFS per band, low to high) into [out]. Returns false
+     * when nothing has been analysed recently (paused or not playing).
+     */
+    fun fineSpectrum(out: FloatArray): Boolean = synchronized(lock) {
+        if (System.nanoTime() - fineNanos > STALE_US * 1_000L) return@synchronized false
+        fineLevels.copyInto(out, endIndex = min(out.size, FINE_BANDS))
+        true
     }
 
     private fun normalise(index: Int, db: Double): Float {
@@ -216,6 +276,11 @@ class SpectrumAnalyzer {
 
     companion object {
         const val BANDS = 5
+        const val FINE_BANDS = 64
+        const val FINE_MIN_HZ = 20.0
+        const val FINE_MAX_HZ = 20_000.0
+        const val FINE_FLOOR_DB = -90f
+        private const val FINE_FALL_DB_PER_S = 36.0
 
         /** Bass, low-mid, mid, presence, treble. */
         private val BAND_EDGES_HZ = doubleArrayOf(30.0, 120.0, 400.0, 1_500.0, 5_000.0, 16_000.0)

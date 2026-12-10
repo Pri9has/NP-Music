@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // CI passes its run number so every published build installs over the previous one.
         versionCode = System.getenv("RESONO_VERSION_CODE")?.toIntOrNull() ?: 2
-        versionName = "1.4.1"
+        versionName = "1.5.0"
         vectorDrawables { useSupportLibrary = true }
     }
 

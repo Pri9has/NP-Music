@@ -13,13 +13,16 @@ import kotlin.math.sign
 import kotlin.math.tanh
 
 /**
- * Real-time DSP inserted into ExoPlayer's audio sink: preamp, 10-band graphic EQ,
- * bass/treble shelves, stereo width (mid/side), mono mix, balance and a soft
- * limiter. Runs on the playback thread on 16-bit or float PCM, independent of the
+ * Real-time DSP inserted into ExoPlayer's audio sink. The chain, in order:
+ * preamp → equalizer (10-band graphic or up to 8 parametric bands) and bass/treble
+ * shelves → compressor → reverb → stereo width (mid/side) / mono mix → balance →
+ * soft limiter. Runs on the playback thread on 16-bit or float PCM, independent of the
  * device's built-in effects, so it behaves the same on every phone.
  *
  * Controls are applied by swapping an immutable [DspParams] snapshot; scalar gains
- * are ramped across each buffer to avoid zipper noise.
+ * are ramped across each buffer to avoid zipper noise. The compressor and reverb fade
+ * out when switched off (and the tail keeps processing until they have), so nothing
+ * ever cuts off abruptly.
  */
 @UnstableApi
 class DspAudioProcessor(
@@ -28,6 +31,8 @@ class DspAudioProcessor(
     private val analyzer: SpectrumAnalyzer? = null,
     /** Supplies presentation times so analysed frames line up with playback. */
     private val clock: AudioClock? = null,
+    /** Live compressor readings for the Sound screen. */
+    private val meters: DspMeters? = null,
 ) : BaseAudioProcessor() {
 
     @Volatile
@@ -50,6 +55,11 @@ class DspAudioProcessor(
     private var width = 1.0
     private var mono = false
 
+    /** Indices of the filter slots that are not identity; only these run. */
+    private var activeSlots = IntArray(0)
+    private val compressor = Compressor()
+    private val reverb = Reverb()
+
     /** Thread-safe: may be called from any thread. */
     fun setParams(params: DspParams) {
         pending = params
@@ -71,6 +81,10 @@ class DspAudioProcessor(
         if (frame.size < channels) frame = DoubleArray(channels)
         state = DoubleArray(EqDesign.SLOT_COUNT * channels.coerceAtLeast(1) * 2)
         applied = null
+        if (sampleRate > 0) {
+            compressor.configure(sampleRate)
+            reverb.configure(sampleRate)
+        }
         if (sampleRate > 0 && channels > 0) {
             analyzer?.configure(sampleRate)
             onFormatApplied(sampleRate, channels, inputAudioFormat.encoding)
@@ -79,6 +93,7 @@ class DspAudioProcessor(
 
     override fun onReset() {
         applied = null
+        activeSlots = IntArray(0)
         coeffs = DoubleArray(0)
         state = DoubleArray(0)
         sampleRate = 0
@@ -98,13 +113,18 @@ class DspAudioProcessor(
         val tap = analyzer?.takeIf { it.isEnabled && frames > 0 }
         tap?.anchor(clock?.inputPtsUs ?: 0L)
 
-        if (bypass || frames == 0 || coeffs.isEmpty()) {
+        val compress = compressor.isActive
+        // Reverb is for mono and stereo; multichannel audio passes it by.
+        val addReverb = reverb.isActive && ch <= 2
+        if ((bypass && !compress && !addReverb) || frames == 0 || coeffs.isEmpty()) {
+            reverb.settle()
             if (tap != null) tapUnprocessed(tap, inputBuffer, frames, ch, isFloat, bytesPerFrame)
             out.put(inputBuffer)
             out.flip()
             return
         }
         val tapChannels = min(ch, 2)
+        compressor.resetMeters()
 
         val preStep = (targetPreamp - currentPreamp) / frames
         val leftStep = (targetLeft - currentLeft) / frames
@@ -112,7 +132,7 @@ class DspAudioProcessor(
         val x = frame
         val k = coeffs
         val s = state
-        val slots = EqDesign.SLOT_COUNT
+        val active = activeSlots
 
         for (n in 0 until frames) {
             currentPreamp += preStep
@@ -125,7 +145,7 @@ class DspAudioProcessor(
             }
 
             // Transposed direct form II, one state pair per slot per channel.
-            for (f in 0 until slots) {
+            for (f in active) {
                 val ki = f * 5
                 val b0 = k[ki]
                 val b1 = k[ki + 1]
@@ -141,6 +161,9 @@ class DspAudioProcessor(
                     x[c] = y
                 }
             }
+
+            if (compress) compressor.process(x, ch)
+            if (addReverb) reverb.process(x, ch)
 
             if (ch == 2) {
                 var l = x[0]
@@ -173,6 +196,12 @@ class DspAudioProcessor(
         currentRight = targetRight
         // Flush denormals so silent passages do not slow the filters down.
         for (i in s.indices) if (abs(s[i]) < 1e-15) s[i] = 0.0
+        reverb.settle()
+        meters?.let {
+            it.gainReductionDb = compressor.meterReductionDb.toFloat()
+            it.compressorInputDb = compressor.meterInputDb.toFloat()
+            it.updatedNanos = System.nanoTime()
+        }
 
         // Copy any trailing partial frame unchanged (should not happen with aligned buffers).
         while (inputBuffer.hasRemaining()) out.put(inputBuffer.get())
@@ -217,9 +246,20 @@ class DspAudioProcessor(
             newCoeffs[i * 5 + 4] = b.a2
         }
         coeffs = newCoeffs
-        if (state.size != slots.size * channels.coerceAtLeast(1) * 2) {
-            state = DoubleArray(slots.size * channels.coerceAtLeast(1) * 2)
+        val stride = channels.coerceAtLeast(1) * 2
+        if (state.size != slots.size * stride) {
+            state = DoubleArray(slots.size * stride)
         }
+        // Skipped slots must restart from silence if they come back, so clear the ones going idle.
+        val nowActive = slots.indices.filter { slots[it] !== BiquadCoefficients.IDENTITY }.toIntArray()
+        for (slot in activeSlots) {
+            if (slot !in nowActive) state.fill(0.0, slot * stride, (slot + 1) * stride)
+        }
+        activeSlots = nowActive
+
+        // When the whole chain is switched off, the effects fade out instead of stopping dead.
+        compressor.setParams(if (p.enabled) p.compressor else p.compressor.copy(enabled = false))
+        reverb.setParams(if (p.enabled) p.reverb else p.reverb.copy(enabled = false))
 
         if (p.enabled) {
             targetPreamp = dbToGain(p.preampDb)
