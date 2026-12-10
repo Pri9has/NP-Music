@@ -257,7 +257,7 @@ private fun DoneBadge(size: Int = 56) {
 
 /** A full-screen page with a back arrow and a title. */
 @Composable
-private fun FullScreenPage(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun FullScreenPage(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     // Drawn over the app inside its own window (not a dialog window), so the status bar,
     // navigation bar and keyboard insets are known and nothing ends up behind them.
     BackHandler(onBack = onClose)

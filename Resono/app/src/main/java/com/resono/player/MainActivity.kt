@@ -120,6 +120,7 @@ private fun ResonoRoot(openRequests: Flow<String>, settings: AppSettings) {
         }
         // Help pages are drawn over the app here, inside its window.
         AppDialogsHost()
+        com.resono.player.ui.tags.SongToolsHost()
     }
     UpdatePrompt()
 }

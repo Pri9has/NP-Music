@@ -50,6 +50,7 @@ enum class BackupPart(val label: String) {
     FAVORITES("Favourites and listening history"),
     LYRICS("Lyrics"),
     COVERS("Custom album covers"),
+    TAGS("Tag edits"),
 }
 
 /** A backup's summary: when and by which version it was made, and how much of each part it holds. */
@@ -90,6 +91,7 @@ class BackupManager(
     private val playlists: PlaylistRepository,
     private val playlistCovers: PlaylistCoverRepository,
     private val customArtwork: CustomArtworkRepository,
+    private val library: com.resono.player.data.repo.LibraryRepository,
 ) {
 
     fun suggestedFileName(): String = "N-Music-backup-${LocalDate.now()}.zip"
@@ -166,6 +168,15 @@ class BackupManager(
         }
         counts[BackupPart.COVERS] = covers.length()
 
+        // Tag edits, matched to the backup's song table like everything else.
+        val tags = JSONArray()
+        val byPath = songs.values.associateBy { it.path.trim().lowercase() }
+        library.tagEdits.edits.value.forEach { (path, tagEdit) ->
+            val song = byPath[path] ?: return@forEach
+            ref(song.id)?.let { tags.put(JSONObject().put("s", it).put("edit", com.resono.player.data.tags.TagEdits.toJson(tagEdit))) }
+        }
+        counts[BackupPart.TAGS] = tags.length()
+
         // Settings.
         val settings = JSONObject()
             .put("settings", prefsToJson(settingsStore.safeData().first()))
@@ -180,6 +191,7 @@ class BackupManager(
             .put("history", history)
             .put("lyrics", lyrics)
             .put("covers", covers)
+            .put("tags", tags)
 
         val info = BackupInfo(System.currentTimeMillis(), BuildConfig.VERSION_NAME, counts)
         // "wt" truncates an existing file; not every storage provider supports it.
@@ -292,6 +304,7 @@ class BackupManager(
                 if (BackupPart.FAVORITES in parts) restored[BackupPart.FAVORITES] = restoreFavorites(lib, ::song)
                 if (BackupPart.LYRICS in parts) restored[BackupPart.LYRICS] = restoreLyrics(lib, ::song)
                 if (BackupPart.COVERS in parts) restored[BackupPart.COVERS] = restoreCovers(lib, staging, ::song)
+                if (BackupPart.TAGS in parts) restored[BackupPart.TAGS] = restoreTags(lib, ::song)
                 missing = unmatched.size
             }
             RestoreReport(restored, missing)
@@ -356,6 +369,21 @@ class BackupManager(
             if (at > 0 && known.add(s.id to at)) plays += PlayHistoryEntity(songId = s.id, playedAt = at)
         }
         plays.chunked(500).forEach { stats.insertPlays(it) }
+        return count
+    }
+
+    private suspend fun restoreTags(lib: JSONObject, song: (Int) -> SongEntity?): Int {
+        val arr = lib.optJSONArray("tags") ?: return 0
+        var count = 0
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val s = song(o.getInt("s")) ?: continue
+            val tagEdit = com.resono.player.data.tags.TagEdits.fromJson(o.optJSONObject("edit") ?: continue)
+            if (!tagEdit.isValid) continue
+            library.tagEdits.set(s.path, tagEdit)
+            count++
+        }
+        if (count > 0) library.scan()
         return count
     }
 

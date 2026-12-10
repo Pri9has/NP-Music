@@ -17,7 +17,9 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.VisibilityOff
 import com.resono.player.appContainer
 import kotlinx.coroutines.launch
@@ -147,6 +149,14 @@ fun SongMenuButton(song: Song, extraItems: List<ExtraMenuItem> = emptyList()) {
             MenuItem(t("Edit cover"), Icons.Rounded.Crop) {
                 expanded = false
                 actions.editArtwork(song.id, false)
+            }
+            MenuItem(t("Find cover online"), Icons.Rounded.ImageSearch) {
+                expanded = false
+                container.songTools.findCover(song)
+            }
+            MenuItem(t("Edit tags"), Icons.Rounded.EditNote) {
+                expanded = false
+                container.songTools.editTags(song)
             }
             if (extraItems.isNotEmpty()) {
                 HorizontalDivider()
