@@ -132,19 +132,19 @@ private fun Header(update: AppUpdate) {
         Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(scheme.primary.copy(alpha = 0.18f), Color.Transparent)))
-            .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 16.dp),
+            .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
-                .size(64.dp)
+                .size(56.dp)
                 .clip(CircleShape)
                 .background(Brush.linearGradient(listOf(scheme.primary, scheme.tertiary))),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(30.dp))
+            Icon(Icons.Rounded.RocketLaunch, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(26.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
         Text("New version available", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -340,8 +340,7 @@ private fun Footer(onUpdate: () -> Unit, onLater: () -> Unit) {
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                "The download opens in your browser. Open N-Music.apk when it finishes to install. " +
-                    "Your playlists, lyrics and settings are kept.",
+                "The APK downloads in your browser; open it to install. Playlists, lyrics and settings are kept.",
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )
