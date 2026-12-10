@@ -24,6 +24,7 @@ import com.resono.player.ui.navigation.Routes
 import com.resono.player.ui.permission.PermissionScreen
 import com.resono.player.ui.permission.Permissions
 import com.resono.player.ui.theme.ResonoTheme
+import com.resono.player.ui.update.UpdateDialog
 import com.resono.player.update.UpdateWorker
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -38,8 +39,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleIntent(intent)
-        // Look for a newer release on GitHub (background, only when online and enabled in Settings).
-        if (savedInstanceState == null) UpdateWorker.start(this)
+        // Background check for new releases, for when the app isn't open (only when enabled in Settings).
+        if (savedInstanceState == null) UpdateWorker.schedule(this)
         val requests = openRequests.receiveAsFlow()
         setContent {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = null)
@@ -53,6 +54,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         appContainer.player.connect()
+        // Opening the app shows the update dialog when a newer release is out.
+        appContainer.updates.onAppOpened()
     }
 
     override fun onStop() {
@@ -67,6 +70,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
+        if (intent.getBooleanExtra(EXTRA_SHOW_UPDATE, false)) {
+            appContainer.updates.showFromNotification()
+            intent.removeExtra(EXTRA_SHOW_UPDATE)
+        }
         if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) {
             openRequests.trySend(Routes.NOW_PLAYING)
             intent.removeExtra(EXTRA_OPEN_PLAYER)
@@ -79,6 +86,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_PLAYER = "com.resono.player.OPEN_PLAYER"
         const val EXTRA_OPEN_LIBRARY = "com.resono.player.OPEN_LIBRARY"
+        const val EXTRA_SHOW_UPDATE = "com.resono.player.SHOW_UPDATE"
     }
 }
 
@@ -101,5 +109,23 @@ private fun ResonoRoot(openRequests: Flow<String>) {
         } else {
             PermissionScreen(onGranted = { hasPermission = true })
         }
+    }
+    UpdatePrompt()
+}
+
+/** The update dialog, over whatever screen is open, when a newer release is waiting. */
+@Composable
+private fun UpdatePrompt() {
+    val context = LocalContext.current
+    val updates = context.appContainer.updates
+    val update by updates.prompt.collectAsStateWithLifecycle()
+    update?.let { shown ->
+        UpdateDialog(
+            update = shown,
+            onUpdate = {
+                if (!updates.download(context, shown)) context.appContainer.events.show("No browser found to download the update")
+            },
+            onLater = { updates.later(shown) },
+        )
     }
 }

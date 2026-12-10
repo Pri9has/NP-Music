@@ -30,8 +30,22 @@ Download the latest build from the [Releases page](https://github.com/Pri9has/NP
     with its time in seconds.
   - Presets: Small room, Studio, Hall, Plate and Cathedral.
 - The live spectrum also shows behind the graphic EQ curve.
+- **Update message when you open the app**: when a newer version is out, N Music says so
+  right away, with **Update** and **Update later**.
+  - It lists what's new, what got better and which bugs were fixed, taken from the
+    release notes. Long notes show one line per change; tap a line for the details.
+  - It shows your version and the new one, the download size and the release date.
+  - **Update later** asks again a day later. A newer release asks right away.
+  - If you skipped versions, the notes of each version since yours are shown.
+  - Settings → Check for updates shows the same message, and marks an update that's waiting.
 
 ### Changed
+- The update notification lists the highlights of the new version, and tapping it opens the
+  update message instead of starting the download straight away. It no longer repeats a
+  release you've already seen in the app.
+- Each GitHub release now includes its notes from this changelog.
+- The update check remembers GitHub's last answer, so a check that finds nothing new
+  downloads nothing and doesn't count against GitHub's request limit.
 - The Equalizer screen is now **Sound**, with three tabs: Equalizer, Compressor and Reverb.
   A dot marks each effect that is on, and reset works on the tab you're on.
 - Stereo controls (balance, width, mono) moved to the Reverb tab.

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**N Music** · Effective date: 9 December 2026 (updated for version 1.4.0)
+**N Music** · Effective date: 9 December 2026 (updated for version 1.5.0)
 
 N Music is a music player for the songs already on your phone. It has no account,
 no ads, no analytics and no crash reporting. The developer does not run a server
@@ -50,16 +50,17 @@ you tap **Search**.
 
 ### Update check
 
-To tell you about new versions, the app asks GitHub for the latest N Music release on
-[github.com/Pri9has/NP-Music](https://github.com/Pri9has/NP-Music/releases). The request
-only reads the public release list: it contains nothing about you, your device or your
-music. GitHub, like any website, can see the IP address the request comes from.
+To tell you about new versions and what changed in them, the app asks GitHub for the list
+of N Music releases on [github.com/Pri9has/NP-Music](https://github.com/Pri9has/NP-Music/releases).
+The request only reads the public release list and its release notes: it contains nothing
+about you, your device or your music. GitHub, like any website, can see the IP address the
+request comes from. The list is kept in the app's cache so an unchanged list isn't downloaded again.
 
 With **Update notifications** on (in Settings, under About), this happens when you open
-the app and every few hours while your phone is online. Turn it off and the app checks
-only when you tap **Check for updates**. Updates are never downloaded or installed on their
-own: tapping the notification opens the download in your browser, and Android asks you
-before installing.
+the app (at most every 30 minutes) and every few hours while your phone is online. Turn it
+off and the app checks only when you tap **Check for updates**. Updates are never downloaded
+or installed on their own: **Update** opens the download in your browser, and Android asks
+you before installing.
 
 ## Permissions
 

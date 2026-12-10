@@ -37,7 +37,7 @@ Navigation component for Compose.
 
 | Check | Result |
 |---|---|
-| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`, `ReleaseTagTest`, `WidgetPaletteTest`, `SongMatcherTest`, `ParametricEqTest`, `CompressorTest`, `ReverbTest`), compiled with Kotlin 2.0.21 | 138/138 pass |
+| JVM unit tests (`EqDesignTest`, `PlaylistFilesTest`, `SpectrumAnalyzerTest`, `LrcParserTest`, `LyricsMatcherTest`, `CropMathTest`, `NowPlayingModeTest`, `AlphabetIndexTest`, `NowPlayingBackgroundTest`, `CropGeometryTest`, `ReleaseTagTest`, `WidgetPaletteTest`, `SongMatcherTest`, `ParametricEqTest`, `CompressorTest`, `ReverbTest`, `ReleaseNotesTest`, `UpdateSelectionTest`), compiled with Kotlin 2.0.21 | 156/156 pass |
 | The real `DspAudioProcessor` fed with sine waves and measured | All 15 checks pass (see below) |
 | Syntax check of every source file with the Kotlin 2.0.21 compiler | No syntax errors |
 | Full Android build | Done by the GitHub workflow (`assembleRelease`). The authoring environment has no Android SDK. |

@@ -176,10 +176,11 @@ The full feature list, with technical details, is in [`Resono/README.md`](Resono
 2. Open the file. If Android asks, allow your browser or file manager to install unknown apps.
 3. Open N Music and allow access to your music.
 
-**Updating:** N Music tells you with a notification when a new version is released. Tap it to
-download the new APK, then install it over the old one. Your playlists, lyrics and settings are
-kept. You can also tap **Settings → Check for updates** at any time.
-What changed in each version is listed in the [changelog](CHANGELOG.md).
+**Updating:** when a new version is out, N Music tells you as soon as you open it, with what's
+new, what got better and which bugs were fixed. Tap **Update** to download the new APK, then
+install it over the old one; your playlists, lyrics and settings are kept. **Update later** asks
+again the next day. A notification also tells you when the app isn't open, and you can tap
+**Settings → Check for updates** at any time. Every version is listed in the [changelog](CHANGELOG.md).
 
 ## Privacy
 
@@ -204,7 +205,7 @@ Read the full [privacy policy](PRIVACY.md).
 | Architecture | MVVM with a single source of truth for playback state through a `MediaController` |
 | CI/CD | GitHub Actions: a signed, R8-optimised APK on every release |
 | Widgets | Native App Widgets (RemoteViews) sharing the app's theme and colour maths |
-| Tests | 138 JVM unit tests (DSP filters, compressor and reverb behaviour, playlist parsing, lyrics, crop geometry, widget colours, backup song matching and more) |
+| Tests | 156 JVM unit tests (DSP filters, compressor and reverb behaviour, release notes and update checks, playlist parsing, lyrics, crop geometry, widget colours, backup song matching and more) |
 
 ## Build from source
 
