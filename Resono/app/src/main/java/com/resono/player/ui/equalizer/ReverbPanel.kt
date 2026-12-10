@@ -1,5 +1,6 @@
 package com.resono.player.ui.equalizer
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,8 +49,8 @@ internal fun ReverbTab(
 
     Panel {
         PanelHeader(
-            title = "Reverb",
-            subtitle = "Places your music in a room, from a small studio to a cathedral.",
+            title = t("Reverb"),
+            subtitle = t("Places your music in a room, from a small studio to a cathedral."),
             checked = params.enabled,
             onCheckedChange = onEnabled,
         )
@@ -57,9 +58,9 @@ internal fun ReverbTab(
         ReverbShape(params, Modifier.fillMaxWidth().height(140.dp).alpha(controlsAlpha))
         Caption(
             if (active) {
-                "The first bar is your music; after the pre-delay come the first echoes, then the tail fades away."
+                t("The first bar is your music; after the pre-delay come the first echoes, then the tail fades away.")
             } else {
-                "Switch on to start, or pick a space below."
+                t("Switch on to start, or pick a space below.")
             },
         )
     }
@@ -79,36 +80,36 @@ internal fun ReverbTab(
     }
 
     Panel(Modifier.alpha(controlsAlpha)) {
-        Text("Settings", style = MaterialTheme.typography.titleMedium)
+        Text(t("Settings"), style = MaterialTheme.typography.titleMedium)
         LabeledSlider(
-            "Amount", "${(params.mix * 100).roundToInt()}%", params.mix, 0f..1f,
+            t("Amount"), "${(params.mix * 100).roundToInt()}%", params.mix, 0f..1f,
             { onChange(params.copy(mix = it)) },
             snap = { (it * 100).roundToInt() / 100f },
         )
         LabeledSlider(
-            "Room size",
+            t("Room size"),
             String.format(Locale.US, "%d%% · %.1f s", (params.roomSize * 100).roundToInt(), params.decaySeconds),
             params.roomSize, 0f..1f,
             { onChange(params.copy(roomSize = it)) },
             snap = { (it * 100).roundToInt() / 100f },
         )
         val dampingLabel = when {
-            params.damping < 0.25f -> "Bright"
-            params.damping < 0.6f -> "Balanced"
-            else -> "Warm"
+            params.damping < 0.25f -> t("Bright")
+            params.damping < 0.6f -> t("Balanced")
+            else -> t("Warm")
         }
         LabeledSlider(
-            "Damping", "$dampingLabel · ${(params.damping * 100).roundToInt()}%", params.damping, 0f..1f,
+            t("Damping"), "$dampingLabel · ${(params.damping * 100).roundToInt()}%", params.damping, 0f..1f,
             { onChange(params.copy(damping = it)) },
             snap = { (it * 100).roundToInt() / 100f },
         )
         LabeledSlider(
-            "Pre-delay", "${params.preDelayMs.roundToInt()} ms", params.preDelayMs, 0f..ReverbParams.MAX_PREDELAY_MS,
+            t("Pre-delay"), t("{0} ms", params.preDelayMs.roundToInt()), params.preDelayMs, 0f..ReverbParams.MAX_PREDELAY_MS,
             { onChange(params.copy(preDelayMs = it)) },
             snap = { it.roundToInt().toFloat() },
         )
         LabeledSlider(
-            "Width", if (params.width < 0.02f) "Centre" else "${(params.width * 100).roundToInt()}%", params.width, 0f..1f,
+            t("Width"), if (params.width < 0.02f) t("Centre") else "${(params.width * 100).roundToInt()}%", params.width, 0f..1f,
             { onChange(params.copy(width = it)) },
             snap = { (it * 100).roundToInt() / 100f },
         )
@@ -128,7 +129,7 @@ private fun ReverbShape(params: ReverbParams, modifier: Modifier = Modifier) {
     val ink = scheme.onSurface
     val measurer = rememberTextMeasurer()
     val decay = params.decaySeconds
-    Canvas(modifier.semantics { contentDescription = "Reverb decay ${"%.1f".format(decay)} seconds" }) {
+    Canvas(modifier.semantics { contentDescription = t("Reverb decay {0} seconds", "%.1f".format(decay)) }) {
         val w = size.width
         val h = size.height
         val baseline = h - 16.dp.toPx()
@@ -162,7 +163,7 @@ private fun ReverbShape(params: ReverbParams, modifier: Modifier = Modifier) {
                 accent.copy(alpha = 0.6f), Offset(x(0f) + 3.dp.toPx(), y), Offset(x(pre), y),
                 strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
             )
-            val text = measurer.measure("${params.preDelayMs.roundToInt()} ms", labelStyle.copy(color = accent))
+            val text = measurer.measure(t("{0} ms", params.preDelayMs.roundToInt()), labelStyle.copy(color = accent))
             drawText(text, topLeft = Offset(x(pre) + 4.dp.toPx(), y - text.size.height / 2f))
         }
 

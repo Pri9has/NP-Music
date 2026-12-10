@@ -1,5 +1,6 @@
 package com.resono.player.ui.permission
 
+import com.resono.player.i18n.t
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -92,11 +93,10 @@ fun PermissionScreen(onGranted: () -> Unit) {
                 Icon(Icons.Rounded.LibraryMusic, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(48.dp))
             }
             Spacer(Modifier.height(28.dp))
-            Text("Welcome to N Music", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text(t("Welcome to N Music"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
             Text(
-                "N Music plays the music stored on this device. Allow access to your audio files to build your library. " +
-                    "Your music library stays on your phone.",
+                t("N Music plays the music stored on this device. Allow access to your audio files to build your library. Your music library stays on your phone."),
                 style = MaterialTheme.typography.bodyLarge,
                 color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -107,11 +107,11 @@ fun PermissionScreen(onGranted: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-            ) { Text("Allow access to music") }
+            ) { Text(t("Allow access to music")) }
             if (denied) {
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "Access was denied. If Android stopped asking, enable “Music and audio” in the app's permission settings.",
+                    t("Access was denied. If Android stopped asking, enable “Music and audio” in the app's permission settings."),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -121,7 +121,7 @@ fun PermissionScreen(onGranted: () -> Unit) {
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
-                }) { Text("Open app settings") }
+                }) { Text(t("Open app settings")) }
             }
         }
     }

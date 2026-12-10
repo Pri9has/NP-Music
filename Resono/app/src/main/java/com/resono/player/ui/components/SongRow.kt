@@ -1,5 +1,6 @@
 package com.resono.player.ui.components
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,7 @@ fun SongRow(
         if (leadingNumber != null) {
             Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
                 if (isCurrent) {
-                    Icon(Icons.Rounded.GraphicEq, contentDescription = "Playing", tint = scheme.primary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = t("Playing"), tint = scheme.primary, modifier = Modifier.size(18.dp))
                 } else {
                     Text(
                         text = leadingNumber.toString(),
@@ -118,26 +119,26 @@ fun SongMenuButton(song: Song, extraItems: List<ExtraMenuItem> = emptyList()) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = "More options for ${song.title}")
+            Icon(Icons.Rounded.MoreVert, contentDescription = t("More options for {0}", song.title))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            MenuItem("Play next", Icons.Rounded.PlaylistPlay) { expanded = false; actions.playNext(listOf(song)) }
-            MenuItem("Add to queue", Icons.AutoMirrored.Rounded.QueueMusic) { expanded = false; actions.addToQueue(listOf(song)) }
-            MenuItem("Add to playlist", Icons.AutoMirrored.Rounded.PlaylistAdd) { expanded = false; actions.addToPlaylist(listOf(song)) }
+            MenuItem(t("Play next"), Icons.Rounded.PlaylistPlay) { expanded = false; actions.playNext(listOf(song)) }
+            MenuItem(t("Add to queue"), Icons.AutoMirrored.Rounded.QueueMusic) { expanded = false; actions.addToQueue(listOf(song)) }
+            MenuItem(t("Add to playlist"), Icons.AutoMirrored.Rounded.PlaylistAdd) { expanded = false; actions.addToPlaylist(listOf(song)) }
             MenuItem(
-                if (isFavorite) "Remove from favorites" else "Add to favorites",
+                if (isFavorite) t("Remove from favorites") else t("Add to favorites"),
                 if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             ) { expanded = false; actions.toggleFavorite(song) }
             HorizontalDivider()
-            MenuItem("Go to album", Icons.Rounded.Album) {
+            MenuItem(t("Go to album"), Icons.Rounded.Album) {
                 expanded = false
                 actions.openCollection(CollectionType.ALBUM, song.albumId.toString())
             }
-            MenuItem("Go to artist", Icons.Rounded.Person) {
+            MenuItem(t("Go to artist"), Icons.Rounded.Person) {
                 expanded = false
                 actions.openCollection(CollectionType.ARTIST, song.artist)
             }
-            MenuItem("Edit cover", Icons.Rounded.Crop) {
+            MenuItem(t("Edit cover"), Icons.Rounded.Crop) {
                 expanded = false
                 actions.editArtwork(song.id, false)
             }

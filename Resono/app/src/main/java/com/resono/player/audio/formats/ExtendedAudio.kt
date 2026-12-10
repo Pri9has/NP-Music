@@ -98,6 +98,20 @@ object ExtendedAudio {
         }
     }
 
+    /** Just the ReplayGain tags, for playback (no length scan, no picture). */
+    fun replayGain(source: ByteSource): com.resono.player.audio.dsp.ReplayGainTags? {
+        val head = source.readUpTo(0, HEAD)
+        val tags = when (ExtendedFormat.sniff(head)) {
+            ExtendedFormat.APE -> readApeTags(source, false)?.tags.orEmptyOr(id3AtStart(head, false)?.tags)
+            ExtendedFormat.WAVPACK -> readApeTags(source, false)?.tags
+            ExtendedFormat.DSF -> readDsdTags(source, DsdInfo.parse(head, source.length), false)?.tags
+            ExtendedFormat.DFF -> readDsdTags(source, DsdInfo.parse(source.readUpTo(0, 256 * 1024), source.length), false)?.tags
+            ExtendedFormat.AIFF -> readAiffTags(source, AiffInfo.parse(head), false)?.tags
+            null -> null
+        }
+        return tags?.gain
+    }
+
     private fun TrackTags?.orEmptyOr(other: TrackTags?): TrackTags = (this ?: TrackTags()).orElse(other)
 
     private fun id3AtStart(head: ByteArray, withPicture: Boolean): TagResult? =

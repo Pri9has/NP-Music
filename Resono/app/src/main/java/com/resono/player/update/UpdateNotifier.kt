@@ -1,5 +1,6 @@
 package com.resono.player.update
 
+import com.resono.player.i18n.t
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
@@ -64,23 +65,23 @@ object UpdateNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val highlights = update.notes.flatMap { it.highlights(3) }.distinct().take(3)
-        val summary = if (highlights.isEmpty()) "Tap to see what's new." else highlights.joinToString(", ")
+        val summary = if (highlights.isEmpty()) t("Tap to see what's new.") else highlights.joinToString(", ")
         val details = buildString {
             if (highlights.isEmpty()) {
-                append("Improvements and bug fixes.")
+                append(t("Improvements and bug fixes."))
             } else {
-                append("What's new:")
+                append(t("What's new:"))
                 highlights.forEach { append("\n• ").append(it) }
             }
-            append("\n\nTap to see all changes and update. Your playlists, lyrics and settings are kept.")
+            append(t("\n\nTap to see all changes and update. Your playlists, lyrics and settings are kept."))
         }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.media3_notification_small_icon)
-            .setContentTitle("N Music ${update.versionLabel} is available")
+            .setContentTitle(t("N Music {0} is available", update.versionLabel))
             .setContentText(summary)
             .setStyle(NotificationCompat.BigTextStyle().bigText(details))
             .setContentIntent(open)
-            .addAction(0, "Download", download)
+            .addAction(0, t("Download"), download)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
@@ -101,7 +102,7 @@ object UpdateNotifier {
 
     private fun createChannel(context: Context) {
         val channel = NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Tells you when a new version of N Music is released"
+            description = t("Tells you when a new version of N Music is released")
         }
         context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
     }

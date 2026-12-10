@@ -1,5 +1,6 @@
 package com.resono.player.ui.playlists
 
+import com.resono.player.i18n.t
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -108,7 +109,7 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
     var coverSheet by remember { mutableStateOf(false) }
     var reordering by rememberSaveable { mutableStateOf(false) }
     val songs = tracks.orEmpty().map { it.song }
-    val title = name ?: "Playlist"
+    val title = name ?: t("Playlist")
 
     // Reordering: a local copy of the order follows the drag; the database is updated on release.
     var order by remember { mutableStateOf<List<PlaylistTrack>>(emptyList()) }
@@ -123,9 +124,9 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
         scope.launch {
             try {
                 val count = repo.export(playlistId, uri)
-                container.events.show("Exported ${pluralSongs(count)}")
+                container.events.show(t("Exported {0}", pluralSongs(count)))
             } catch (e: Exception) {
-                container.events.show("Export failed: ${e.message ?: "unknown error"}")
+                container.events.show(t("Export failed: {0}", e.message ?: t("unknown error")))
             }
         }
     }
@@ -141,50 +142,50 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { if (reordering) reordering = false else onBack() }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("Back"))
                     }
                     Spacer(Modifier.weight(1f))
                     if (reordering) {
-                        TextButton(onClick = { reordering = false }) { Text("Done") }
+                        TextButton(onClick = { reordering = false }) { Text(t("Done")) }
                     } else {
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Playlist options") }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = t("Playlist options")) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Add songs") },
+                                    text = { Text(t("Add songs")) },
                                     leadingIcon = { Icon(Icons.Rounded.Add, null) },
                                     onClick = { menu = false; actions.addSongsToPlaylist(playlistId) },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Change cover") },
+                                    text = { Text(t("Change cover")) },
                                     leadingIcon = { Icon(Icons.Rounded.Image, null) },
                                     onClick = { menu = false; coverSheet = true },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Edit order") },
+                                    text = { Text(t("Edit order")) },
                                     leadingIcon = { Icon(Icons.Rounded.SwapVert, null) },
                                     enabled = songs.size > 1,
                                     onClick = { menu = false; reordering = true },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Rename") },
+                                    text = { Text(t("Rename")) },
                                     leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, null) },
                                     onClick = { menu = false; renaming = true },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Export as M3U8") },
+                                    text = { Text(t("Export as M3U8")) },
                                     leadingIcon = { Icon(Icons.Rounded.Share, null) },
                                     enabled = songs.isNotEmpty(),
                                     onClick = { menu = false; exportLauncher.launch("$title.m3u8") },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Add all to queue") },
+                                    text = { Text(t("Add all to queue")) },
                                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) },
                                     enabled = songs.isNotEmpty(),
                                     onClick = { menu = false; actions.addToQueue(songs) },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Delete playlist") },
+                                    text = { Text(t("Delete playlist")) },
                                     leadingIcon = { Icon(Icons.Rounded.Delete, null) },
                                     onClick = { menu = false; confirmDelete = true },
                                 )
@@ -210,7 +211,7 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
                                 .background(scheme.surface, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Rounded.Edit, contentDescription = "Change cover", tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Edit, contentDescription = t("Change cover"), tint = scheme.onSurface, modifier = Modifier.size(18.dp))
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -223,7 +224,7 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
                     Spacer(Modifier.height(16.dp))
                     if (reordering) {
                         Text(
-                            "Drag the handles to change the order",
+                            t("Drag the handles to change the order"),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -233,15 +234,15 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
                                 Button(onClick = { actions.play(songs, 0) }) {
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Play")
+                                    Text(t("Play"))
                                 }
                                 FilledTonalButton(onClick = { actions.shuffle(songs) }) {
                                     Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Shuffle")
+                                    Text(t("Shuffle"))
                                 }
                                 FilledTonalIconButton(onClick = { actions.addSongsToPlaylist(playlistId) }) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "Add songs")
+                                    Icon(Icons.Rounded.Add, contentDescription = t("Add songs"))
                                 }
                             }
                         }
@@ -256,12 +257,12 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
             item(key = "empty") {
                 Column(Modifier.fillMaxWidth().height(300.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.weight(1f)) {
-                        EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, "Empty playlist", "Add songs from your library to fill it.")
+                        EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, t("Empty playlist"), t("Add songs from your library to fill it."))
                     }
                     OutlinedButton(onClick = { actions.addSongsToPlaylist(playlistId) }) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Add songs")
+                        Text(t("Add songs"))
                     }
                 }
             }
@@ -272,9 +273,9 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
                     song = track.song,
                     onClick = { actions.play(songs, index) },
                     extraMenuItems = buildList {
-                        if (index > 0) add(ExtraMenuItem("Move up", Icons.Rounded.ArrowUpward) { scope.launch { repo.move(playlistId, index, index - 1) } })
-                        if (index < list.lastIndex) add(ExtraMenuItem("Move down", Icons.Rounded.ArrowDownward) { scope.launch { repo.move(playlistId, index, index + 1) } })
-                        add(ExtraMenuItem("Remove from playlist", Icons.Rounded.RemoveCircleOutline) { scope.launch { repo.removeEntry(playlistId, track.entryId) } })
+                        if (index > 0) add(ExtraMenuItem(t("Move up"), Icons.Rounded.ArrowUpward) { scope.launch { repo.move(playlistId, index, index - 1) } })
+                        if (index < list.lastIndex) add(ExtraMenuItem(t("Move down"), Icons.Rounded.ArrowDownward) { scope.launch { repo.move(playlistId, index, index + 1) } })
+                        add(ExtraMenuItem(t("Remove from playlist"), Icons.Rounded.RemoveCircleOutline) { scope.launch { repo.removeEntry(playlistId, track.entryId) } })
                     },
                 )
             }
@@ -325,7 +326,7 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
     }
     if (renaming) {
         TextInputDialog(
-            title = "Rename playlist",
+            title = t("Rename playlist"),
             initialValue = title,
             onDismiss = { renaming = false },
             onConfirm = { newName ->
@@ -336,9 +337,9 @@ fun PlaylistDetailScreen(playlistId: Long, onBack: () -> Unit) {
     }
     if (confirmDelete) {
         ConfirmDialog(
-            title = "Delete “$title”?",
-            message = "The playlist is removed from N Music. Your music files are not touched.",
-            confirmLabel = "Delete",
+            title = t("Delete “{0}”?", title),
+            message = t("The playlist is removed from N Music. Your music files are not touched."),
+            confirmLabel = t("Delete"),
             onDismiss = { confirmDelete = false },
             onConfirm = {
                 confirmDelete = false
@@ -377,7 +378,7 @@ private fun ReorderRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onRemove) {
-            Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = "Remove ${track.song.title}", tint = scheme.error)
+            Icon(Icons.Rounded.RemoveCircleOutline, contentDescription = t("Remove {0}", track.song.title), tint = scheme.error)
         }
         ArtworkImage(track.song.id, Modifier.size(44.dp), RoundedCornerShape(10.dp), 18.dp)
         Spacer(Modifier.width(12.dp))
@@ -407,7 +408,7 @@ private fun ReorderRow(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.DragHandle, contentDescription = "Drag to reorder", tint = scheme.onSurfaceVariant)
+            Icon(Icons.Rounded.DragHandle, contentDescription = t("Drag to reorder"), tint = scheme.onSurfaceVariant)
         }
     }
 }

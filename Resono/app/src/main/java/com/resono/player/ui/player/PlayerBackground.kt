@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.i18n.t
 import android.app.Activity
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -406,9 +407,9 @@ private fun PreviewBars(accent: Color, modifier: Modifier) {
 
 /** Short description of a background for menus: "Dark · AMOLED Black", "Gradient · 3 colours". */
 internal fun NowPlayingBackground.summary(): String = when (type) {
-    BackgroundType.ORIGINAL -> "Original · follows the cover"
-    BackgroundType.DARK -> "Dark · " + (DARK_SHADES.firstOrNull { it.argb == dark }?.name ?: ColorMath.hex(dark))
-    BackgroundType.WHITE -> "White · " + (LIGHT_SHADES.firstOrNull { it.argb == light }?.name ?: ColorMath.hex(light))
-    BackgroundType.SOLID -> "Solid · " + (SOLID_COLORS.firstOrNull { it.argb == solid }?.name ?: ColorMath.hex(solid))
-    BackgroundType.GRADIENT -> "Gradient · " + (GRADIENT_PRESETS.firstOrNull { it.colors == gradient }?.name ?: "${gradient.size} colours")
+    BackgroundType.ORIGINAL -> t("Original · follows the cover")
+    BackgroundType.DARK -> t("Dark · ") + (DARK_SHADES.firstOrNull { it.argb == dark }?.name?.let { t(it) } ?: ColorMath.hex(dark))
+    BackgroundType.WHITE -> t("White · ") + (LIGHT_SHADES.firstOrNull { it.argb == light }?.name?.let { t(it) } ?: ColorMath.hex(light))
+    BackgroundType.SOLID -> t("Solid · ") + (SOLID_COLORS.firstOrNull { it.argb == solid }?.name?.let { t(it) } ?: ColorMath.hex(solid))
+    BackgroundType.GRADIENT -> t("Gradient · ") + (GRADIENT_PRESETS.firstOrNull { it.colors == gradient }?.name?.let { t(it) } ?: t("{0} colours", gradient.size))
 }

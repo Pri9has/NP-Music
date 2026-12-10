@@ -25,7 +25,10 @@ import java.nio.ByteOrder
  * filter's restart.
  */
 @UnstableApi
-class DsdExtractor : Extractor {
+class DsdExtractor(
+    /** Tags to pass on with the format (ReplayGain); read lazily, on the loading thread. */
+    private val metadata: () -> androidx.media3.common.Metadata? = { null },
+) : Extractor {
     private lateinit var track: TrackOutput
     private lateinit var output: ExtractorOutput
     private var info: DsdInfo? = null
@@ -130,6 +133,7 @@ class DsdExtractor : Extractor {
                 .setSampleRate(parsed.pcmRate)
                 .setChannelCount(parsed.channels)
                 .setAverageBitrate(parsed.dsdRate * parsed.channels)
+                .setMetadata(metadata())
                 .build(),
         )
         output.seekMap(object : SeekMap {

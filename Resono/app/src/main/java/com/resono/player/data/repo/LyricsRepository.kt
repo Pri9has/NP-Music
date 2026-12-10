@@ -1,5 +1,6 @@
 package com.resono.player.data.repo
 
+import com.resono.player.i18n.t
 import android.content.Context
 import android.net.Uri
 import com.resono.player.BuildConfig
@@ -81,9 +82,9 @@ class LyricsRepository(
     /** Reads an .lrc (or plain text) file and saves it for [song]. */
     suspend fun importFile(song: Song, uri: Uri): SongLyrics = withContext(Dispatchers.IO) {
         val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            ?: throw IOException("Could not open the file")
+            ?: throw IOException(t("Could not open the file"))
         val parsed = LrcParser.parse(text)
-        if (parsed.isEmpty) throw IOException("The file doesn't contain any lyrics")
+        if (parsed.isEmpty) throw IOException(t("The file doesn't contain any lyrics"))
         save(song, text, SOURCE_FILE)
         dao.get(song.id)!!.toModel()
     }
@@ -126,9 +127,9 @@ class LyricsRepository(
                 LyricsSearchResult.Choices(ranked.take(15).map { it.item })
             }
         } catch (e: IOException) {
-            LyricsSearchResult.Failed("Couldn't reach the lyrics service. Check your connection and try again.")
+            LyricsSearchResult.Failed(t("Couldn't reach the lyrics service. Check your connection and try again."))
         } catch (e: org.json.JSONException) {
-            LyricsSearchResult.Failed("The lyrics service sent an unexpected response.")
+            LyricsSearchResult.Failed(t("The lyrics service sent an unexpected response."))
         }
     }
 
@@ -138,9 +139,9 @@ class LyricsRepository(
             val results = client.search(title, artist?.takeIf { it.isNotBlank() })
             if (results.isEmpty()) LyricsSearchResult.NotFound else LyricsSearchResult.Choices(results.take(20))
         } catch (e: IOException) {
-            LyricsSearchResult.Failed("Couldn't reach the lyrics service. Check your connection and try again.")
+            LyricsSearchResult.Failed(t("Couldn't reach the lyrics service. Check your connection and try again."))
         } catch (e: org.json.JSONException) {
-            LyricsSearchResult.Failed("The lyrics service sent an unexpected response.")
+            LyricsSearchResult.Failed(t("The lyrics service sent an unexpected response."))
         }
     }
 

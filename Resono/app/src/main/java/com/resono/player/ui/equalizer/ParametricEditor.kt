@@ -1,5 +1,6 @@
 package com.resono.player.ui.equalizer
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -128,7 +129,7 @@ internal fun ParametricCurve(
         modifier
             .fillMaxWidth()
             .height(250.dp)
-            .semantics { contentDescription = "Parametric equalizer with ${bands.size} bands" }
+            .semantics { contentDescription = t("Parametric equalizer with {0} bands", bands.size) }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 val radius = 30.dp.toPx()
@@ -372,7 +373,7 @@ internal fun BandChips(
                 AssistChip(
                     onClick = onAdd,
                     enabled = enabled,
-                    label = { Text("Add band") },
+                    label = { Text(t("Add band")) },
                     leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
             }
@@ -437,9 +438,9 @@ internal fun BandEditor(
     val scheme = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Band ${index + 1}", style = MaterialTheme.typography.titleMedium)
+            Text(t("Band {0}", index + 1), style = MaterialTheme.typography.titleMedium)
             Text(
-                "${band.type.label} · ${ParametricEq.formatFrequency(band.frequency)}" +
+                "${t(band.type.label)} · ${ParametricEq.formatFrequency(band.frequency)}" +
                     if (band.type.hasGain) " · ${formatGain(band.gainDb)}" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
@@ -448,12 +449,12 @@ internal fun BandEditor(
         IconToggleButton(checked = band.enabled, onCheckedChange = { onChange(band.copy(enabled = it)) }, enabled = enabled) {
             Icon(
                 Icons.Rounded.PowerSettingsNew,
-                contentDescription = if (band.enabled) "Turn band off" else "Turn band on",
+                contentDescription = if (band.enabled) t("Turn band off") else t("Turn band on"),
                 tint = if (band.enabled) scheme.primary else scheme.onSurfaceVariant,
             )
         }
         IconButton(onClick = onRemove, enabled = enabled) {
-            Icon(Icons.Rounded.Delete, contentDescription = "Remove band")
+            Icon(Icons.Rounded.Delete, contentDescription = t("Remove band"))
         }
     }
 
@@ -478,7 +479,7 @@ internal fun BandEditor(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        type.label.replace(" ", "\n"),
+                        t(type.label).replace(" ", "\n"),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (isSelected) scheme.primary else scheme.onSurfaceVariant,
                         maxLines = 2,
@@ -490,7 +491,7 @@ internal fun BandEditor(
     }
 
     LogSlider(
-        label = "Frequency",
+        label = t("Frequency"),
         valueLabel = ParametricEq.formatFrequency(band.frequency),
         value = band.frequency,
         min = ParametricEq.MIN_FREQ,
@@ -500,7 +501,7 @@ internal fun BandEditor(
         nudge = 2f.pow(1f / 12f), // a semitone
     )
     LabeledSlider(
-        label = "Gain",
+        label = t("Gain"),
         valueLabel = if (band.type.hasGain) formatGain(band.gainDb) else "—",
         value = if (band.type.hasGain) band.gainDb else 0f,
         range = -ParametricEq.MAX_GAIN_DB..ParametricEq.MAX_GAIN_DB,
@@ -509,9 +510,9 @@ internal fun BandEditor(
         snap = { (it * 2).roundToInt() / 2f },
     )
     val qLabel = when (band.type) {
-        FilterType.BELL -> "Q (width)"
-        FilterType.LOW_SHELF, FilterType.HIGH_SHELF -> "Slope"
-        FilterType.LOW_CUT, FilterType.HIGH_CUT -> "Resonance"
+        FilterType.BELL -> t("Q (width)")
+        FilterType.LOW_SHELF, FilterType.HIGH_SHELF -> t("Slope")
+        FilterType.LOW_CUT, FilterType.HIGH_CUT -> t("Resonance")
     }
     val qValue = when (band.type) {
         FilterType.BELL -> String.format(Locale.US, "%.2f · %.1f oct", band.q, ParametricEq.octavesForQ(band.q))
@@ -540,7 +541,7 @@ private fun changeType(band: ParametricBand, type: FilterType): ParametricBand {
 }
 
 internal fun formatGain(db: Float): String = when {
-    abs(db) < 0.05f -> "0 dB"
+    abs(db) < 0.05f -> t("0 dB")
     else -> String.format(Locale.US, "%+.1f dB", db)
 }
 

@@ -1,5 +1,6 @@
 package com.resono.player.ui.library
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -103,7 +104,7 @@ fun LibraryScreen() {
 
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Library",
+            t("Library"),
             style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier
                 .statusBarsPadding()
@@ -119,7 +120,7 @@ fun LibraryScreen() {
                 Tab(
                     selected = pager.currentPage == index,
                     onClick = { scope.launch { pager.animateScrollToPage(index) } },
-                    text = { Text(title) },
+                    text = { Text(t(title)) },
                 )
             }
         }
@@ -144,7 +145,7 @@ private fun SongsTab(vm: LibraryViewModel) {
     val actions = LocalSongActions.current
     val list = songs ?: return
     if (list.isEmpty()) {
-        EmptyState(Icons.Rounded.LibraryMusic, "No songs yet", "Music on this device appears here automatically.")
+        EmptyState(Icons.Rounded.LibraryMusic, t("No songs yet"), t("Music on this device appears here automatically."))
         return
     }
     val sort = settings?.songSort ?: SongSort.TITLE
@@ -176,13 +177,13 @@ private fun SongsTab(vm: LibraryViewModel) {
                 FilledTonalButton(onClick = { actions.shuffle(list) }) {
                     Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Shuffle")
+                    Text(t("Shuffle"))
                 }
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { actions.play(list, 0) }) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Play")
+                    Text(t("Play"))
                 }
                 Spacer(Modifier.weight(1f))
                 Text(pluralSongs(list.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -204,12 +205,12 @@ private fun SongsTab(vm: LibraryViewModel) {
 private fun SortMenu(sort: SongSort, descending: Boolean, onChange: (SongSort, Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = "Sort songs") }
+        IconButton(onClick = { expanded = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = t("Sort songs")) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             SongSort.entries.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option.label) },
-                    trailingIcon = { if (option == sort) Icon(Icons.Rounded.Check, contentDescription = "Selected") },
+                    text = { Text(t(option.label)) },
+                    trailingIcon = { if (option == sort) Icon(Icons.Rounded.Check, contentDescription = t("Selected")) },
                     onClick = {
                         expanded = false
                         onChange(option, descending)
@@ -218,9 +219,9 @@ private fun SortMenu(sort: SongSort, descending: Boolean, onChange: (SongSort, B
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("Reverse order") },
+                text = { Text(t("Reverse order")) },
                 leadingIcon = { Icon(Icons.Rounded.SwapVert, contentDescription = null) },
-                trailingIcon = { if (descending) Icon(Icons.Rounded.Check, contentDescription = "On") },
+                trailingIcon = { if (descending) Icon(Icons.Rounded.Check, contentDescription = t("On")) },
                 onClick = {
                     expanded = false
                     onChange(sort, !descending)
@@ -235,7 +236,7 @@ private fun AlbumsTab(albums: List<MusicGroup>?) {
     val actions = LocalSongActions.current
     val list = albums ?: return
     if (list.isEmpty()) {
-        EmptyState(Icons.Rounded.LibraryMusic, "No albums", "Albums are built from your files' tags.")
+        EmptyState(Icons.Rounded.LibraryMusic, t("No albums"), t("Albums are built from your files' tags."))
         return
     }
     LazyVerticalGrid(
@@ -254,7 +255,7 @@ private fun GroupListTab(groups: List<MusicGroup>?) {
     val actions = LocalSongActions.current
     val list = groups ?: return
     if (list.isEmpty()) {
-        EmptyState(Icons.Rounded.LibraryMusic, "Nothing here yet", "This view fills in from your files' tags.")
+        EmptyState(Icons.Rounded.LibraryMusic, t("Nothing here yet"), t("This view fills in from your files' tags."))
         return
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {

@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -73,16 +74,16 @@ fun QueueScreen(onBack: () -> Unit) {
             .navigationBarsPadding(),
     ) {
         BackTopBar(
-            title = "Queue",
+            title = t("Queue"),
             onBack = onBack,
             actions = {
                 if (queue.isNotEmpty()) {
-                    IconButton(onClick = { confirmClear = true }) { Icon(Icons.Rounded.ClearAll, contentDescription = "Clear queue") }
+                    IconButton(onClick = { confirmClear = true }) { Icon(Icons.Rounded.ClearAll, contentDescription = t("Clear queue")) }
                 }
             },
         )
         if (queue.isEmpty()) {
-            EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, "Queue is empty", "Play something from your library to fill it.")
+            EmptyState(Icons.AutoMirrored.Rounded.QueueMusic, t("Queue is empty"), t("Play something from your library to fill it."))
             return@Column
         }
         Text(
@@ -110,9 +111,9 @@ fun QueueScreen(onBack: () -> Unit) {
 
     if (confirmClear) {
         ConfirmDialog(
-            title = "Clear the queue?",
-            message = "Playback stops and the queue is emptied.",
-            confirmLabel = "Clear",
+            title = t("Clear the queue?"),
+            message = t("Playback stops and the queue is emptied."),
+            confirmLabel = t("Clear"),
             onDismiss = { confirmClear = false },
             onConfirm = {
                 confirmClear = false
@@ -153,7 +154,7 @@ private fun QueueRow(
                         .size(44.dp)
                         .background(scheme.background.copy(alpha = 0.55f), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.GraphicEq, contentDescription = "Now playing", tint = scheme.primary) }
+                ) { Icon(Icons.Rounded.GraphicEq, contentDescription = t("Now playing"), tint = scheme.primary) }
             }
         }
         Spacer(Modifier.width(14.dp))
@@ -168,24 +169,24 @@ private fun QueueRow(
             Text(entry.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Queue options") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = t("Queue options")) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 if (canMove && canMoveUp) {
                     DropdownMenuItem(
-                        text = { Text("Move up") },
+                        text = { Text(t("Move up")) },
                         leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) },
                         onClick = { menu = false; onMoveUp() },
                     )
                 }
                 if (canMove && canMoveDown) {
                     DropdownMenuItem(
-                        text = { Text("Move down") },
+                        text = { Text(t("Move down")) },
                         leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) },
                         onClick = { menu = false; onMoveDown() },
                     )
                 }
                 DropdownMenuItem(
-                    text = { Text("Remove from queue") },
+                    text = { Text(t("Remove from queue")) },
                     leadingIcon = { Icon(Icons.Rounded.Close, null) },
                     onClick = { menu = false; onRemove() },
                 )

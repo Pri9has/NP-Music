@@ -20,6 +20,8 @@ import com.resono.player.domain.model.LyricsSettings
 import com.resono.player.domain.model.NowPlayingBackground
 import com.resono.player.domain.model.NowPlayingMode
 import com.resono.player.domain.model.SongSort
+import com.resono.player.domain.model.NotificationButton
+import com.resono.player.domain.model.ReplayGainMode
 import com.resono.player.domain.model.ThemeStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -59,6 +61,14 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val VOLUME_GESTURE = booleanPreferencesKey("gesture_volume")
         val SEEK_SECONDS = intPreferencesKey("gesture_seek_seconds")
         val UPDATE_NOTIFICATIONS = booleanPreferencesKey("update_notifications")
+        val REPLAY_GAIN = stringPreferencesKey("replay_gain")
+        val REPLAY_GAIN_PREAMP = floatPreferencesKey("replay_gain_preamp")
+        val REPLAY_GAIN_NO_CLIP = booleanPreferencesKey("replay_gain_no_clip")
+        val NOTIFICATION_BUTTONS = stringPreferencesKey("notification_buttons")
+        val PHOTO_DIM = floatPreferencesKey("photo_dim")
+        val PHOTO_BLUR = floatPreferencesKey("photo_blur")
+        val PHOTO_ACCENT = longPreferencesKey("photo_accent")
+        val PHOTO_VERSION = longPreferencesKey("photo_version")
 
         val LYRICS_STYLE = stringPreferencesKey("lyrics_style")
         val LYRICS_FONT = stringPreferencesKey("lyrics_font")
@@ -168,6 +178,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             volumeGesture = p[Keys.VOLUME_GESTURE] ?: true,
             seekSeconds = (p[Keys.SEEK_SECONDS] ?: 10).let { if (it == 5) 5 else 10 },
             updateNotifications = p[Keys.UPDATE_NOTIFICATIONS] ?: true,
+            replayGain = enumOrDefault(p[Keys.REPLAY_GAIN], ReplayGainMode.OFF),
+            replayGainPreampDb = (p[Keys.REPLAY_GAIN_PREAMP] ?: 0f).coerceIn(-6f, 6f),
+            replayGainNoClip = p[Keys.REPLAY_GAIN_NO_CLIP] ?: true,
+            notificationButtons = p[Keys.NOTIFICATION_BUTTONS]?.let { stored ->
+                stored.split(',').mapNotNull { name -> NotificationButton.entries.firstOrNull { it.name == name } }.toSet()
+            } ?: setOf(NotificationButton.FAVOURITE),
+            photoDim = (p[Keys.PHOTO_DIM] ?: 0.45f).coerceIn(0f, 0.85f),
+            photoBlur = (p[Keys.PHOTO_BLUR] ?: 0.5f).coerceIn(0f, 1f),
+            photoAccent = p[Keys.PHOTO_ACCENT] ?: 0xFFF5B544,
+            photoVersion = p[Keys.PHOTO_VERSION] ?: 0L,
         )
     }.distinctUntilChanged()
 
@@ -189,6 +209,23 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setVolumeGesture(enabled: Boolean) = store.edit { it[Keys.VOLUME_GESTURE] = enabled }
     suspend fun setSeekSeconds(seconds: Int) = store.edit { it[Keys.SEEK_SECONDS] = if (seconds == 5) 5 else 10 }
     suspend fun setUpdateNotifications(enabled: Boolean) = store.edit { it[Keys.UPDATE_NOTIFICATIONS] = enabled }
+    suspend fun setReplayGain(mode: ReplayGainMode) = store.edit { it[Keys.REPLAY_GAIN] = mode.name }
+    suspend fun setReplayGainPreamp(db: Float) = store.edit { it[Keys.REPLAY_GAIN_PREAMP] = db.coerceIn(-6f, 6f) }
+    suspend fun setReplayGainNoClip(enabled: Boolean) = store.edit { it[Keys.REPLAY_GAIN_NO_CLIP] = enabled }
+    suspend fun setNotificationButtons(buttons: Set<NotificationButton>) = store.edit {
+        it[Keys.NOTIFICATION_BUTTONS] = NotificationButton.entries.filter { b -> b in buttons }.take(NotificationButton.MAX).joinToString(",") { b -> b.name }
+    }
+    suspend fun setPhotoLook(dim: Float, blur: Float) = store.edit {
+        it[Keys.PHOTO_DIM] = dim.coerceIn(0f, 0.85f)
+        it[Keys.PHOTO_BLUR] = blur.coerceIn(0f, 1f)
+    }
+
+    /** A new photo was saved: switch to the photo theme with the photo's accent. */
+    suspend fun setPhotoTheme(accent: Long, version: Long) = store.edit {
+        it[Keys.PHOTO_ACCENT] = accent
+        it[Keys.PHOTO_VERSION] = version
+        it[Keys.THEME] = ThemeStyle.PHOTO.name
+    }
     suspend fun setPlaybackParameters(speed: Float, pitch: Float) = store.edit {
         it[Keys.SPEED] = speed
         it[Keys.PITCH] = pitch

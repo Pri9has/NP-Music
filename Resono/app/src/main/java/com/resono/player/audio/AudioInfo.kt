@@ -25,6 +25,8 @@ data class AudioPathInfo(
     val outputChannels: Int = 0,
     val outputEncoding: String? = null,
     val dspActive: Boolean = false,
+    /** The ReplayGain being applied in dB, or null when it's off or the song has no tags. */
+    val replayGainDb: Float? = null,
 )
 
 class AudioInfoRepository {
@@ -46,6 +48,8 @@ class AudioInfoRepository {
         _info.update { it.copy(outputSampleRate = sampleRate, outputChannels = channels, outputEncoding = encoding) }
 
     fun setDspActive(active: Boolean) = _info.update { it.copy(dspActive = active) }
+
+    fun setReplayGain(db: Float?) = _info.update { it.copy(replayGainDb = db) }
 }
 
 data class OutputDevice(

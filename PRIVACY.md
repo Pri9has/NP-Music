@@ -1,10 +1,11 @@
 # Privacy Policy
 
-**N Music** · Effective date: 9 December 2026 (updated for version 1.6.0)
+**N Music** · Effective date: 10 December 2026 (updated for version 1.7.0)
 
 N Music is a music player for the songs already on your phone. It has no account,
 no ads, no analytics and no crash reporting. The developer does not run a server
-for the app and receives no data from it.
+for the app. The only things the developer ever receives are a star rating or a
+feedback message, and only when you choose to send one (see below).
 
 ## What stays on your device
 
@@ -14,7 +15,8 @@ Everything the app keeps is stored in its private storage on your phone:
 - playlists, favourites, play history and play counts
 - lyrics you add, find or edit, and their timing adjustments
 - custom album and playlist covers, and how you cropped them
-- equalizer presets and all settings
+- equalizer presets and all settings, including your language
+- the photo you pick for the photo theme (a resized copy; the original stays in your gallery)
 
 Your music files and their embedded artwork are never changed. Uninstalling the app,
 or clearing its storage in Android settings, deletes all of this.
@@ -35,7 +37,7 @@ phone and send nothing anywhere.
 
 ## Network requests
 
-The app makes two kinds of network request, and nothing else.
+The app makes the network requests below, and nothing else.
 
 ### Lyrics
 
@@ -68,17 +70,34 @@ off and the app checks only when you tap **Check for updates**. Updates are neve
 or installed on their own: **Update** opens the download in your browser, and Android asks
 you before installing.
 
+### Rating
+
+N Music may ask you once, after you've used it for a while, how many stars you'd give it.
+You can also rate it from Settings → Help. If you tap **Submit**, only the **number of stars**
+is sent to a Google Form that the developer reads. No name, email, account or device
+details are sent. **Not now** sends nothing.
+
+### Feedback
+
+**Send feedback** (Settings → Help) sends your **message**, the **app version**, your
+**phone model and Android version** and, only if you type it, your **email address** to a
+Google Form that the developer reads. The email is used only to reply to you. If your phone
+is offline, the message waits on your phone and is sent when you're back online.
+
+Google Forms is run by Google, which, like any website, can see the IP address a submission
+comes from. See [Google's privacy policy](https://policies.google.com/privacy).
+
 ## Permissions
 
 | Permission | Why it is needed |
 |---|---|
 | Music and audio (`READ_MEDIA_AUDIO`, or storage on Android 12 and older) | To find and play the songs on your phone |
-| Internet | Only for the LRCLIB lyrics lookup and the GitHub update check |
+| Internet | Only for the LRCLIB lyrics lookup, the GitHub update check, and ratings and feedback you choose to send |
 | Notifications | To show the playback controls in the notification and on the lock screen, and to tell you when an update is available |
 | Foreground service and wake lock | To keep playing with the screen off |
 
-Choosing a photo for a cover uses Android's photo picker, which needs no permission:
-the app only sees the photo you pick.
+Choosing a photo for a cover or for the photo theme uses Android's photo picker, which
+needs no permission: the app only sees the photo you pick.
 
 ## Children
 

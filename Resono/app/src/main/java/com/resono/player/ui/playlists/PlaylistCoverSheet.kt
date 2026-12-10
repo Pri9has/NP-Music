@@ -1,5 +1,6 @@
 package com.resono.player.ui.playlists
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -82,9 +83,9 @@ fun PlaylistCoverSheet(playlistId: Long, onDismiss: () -> Unit) {
                     PlaylistCoverImage(playlistId, tracks.firstOrNull()?.song?.id, Modifier.size(64.dp), RoundedCornerShape(14.dp), 26.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Playlist cover", style = MaterialTheme.typography.titleMedium)
+                        Text(t("Playlist cover"), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            if (hasCover) "Custom cover · ${name.orEmpty()}" else "Default artwork · ${name.orEmpty()}",
+                            if (hasCover) t("Custom cover · {0}", name.orEmpty()) else t("Default artwork · {0}", name.orEmpty()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -93,24 +94,24 @@ fun PlaylistCoverSheet(playlistId: Long, onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                SheetOption(Icons.Rounded.PhotoLibrary, "Choose from gallery", "Pick a photo, then crop it") {
+                SheetOption(Icons.Rounded.PhotoLibrary, t("Choose from gallery"), t("Pick a photo, then crop it")) {
                     onDismiss()
                     actions.editPlaylistCover(playlistId, PlaylistCoverSourceKind.GALLERY, -1L)
                 }
-                SheetOption(Icons.Rounded.LibraryMusic, "Choose from your music", "Use artwork from an album or song") { choosing = true }
+                SheetOption(Icons.Rounded.LibraryMusic, t("Choose from your music"), t("Use artwork from an album or song")) { choosing = true }
                 if (hasCover) {
-                    SheetOption(Icons.Rounded.Crop, "Crop current cover", "Adjust the crop, rotation or perspective") {
+                    SheetOption(Icons.Rounded.Crop, t("Crop current cover"), t("Adjust the crop, rotation or perspective")) {
                         onDismiss()
                         actions.editPlaylistCover(playlistId, PlaylistCoverSourceKind.CURRENT, -1L)
                     }
-                    SheetOption(Icons.Rounded.Delete, "Remove cover", "Show the default artwork again", tint = MaterialTheme.colorScheme.error) {
+                    SheetOption(Icons.Rounded.Delete, t("Remove cover"), t("Show the default artwork again"), tint = MaterialTheme.colorScheme.error) {
                         confirmRemove = true
                     }
                 }
             } else {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { choosing = false }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-                    Text("Choose artwork", style = MaterialTheme.typography.titleMedium)
+                    IconButton(onClick = { choosing = false }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("Back")) }
+                    Text(t("Choose artwork"), style = MaterialTheme.typography.titleMedium)
                 }
                 // Artwork from this playlist's own songs first (one per album), then every album.
                 val fromPlaylist = tracks.map { it.song }.distinctBy { it.albumId }.map { ArtworkChoice(it.id, it.album.ifBlank { it.title }) }
@@ -123,17 +124,17 @@ fun PlaylistCoverSheet(playlistId: Long, onDismiss: () -> Unit) {
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     if (fromPlaylist.isNotEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { GridHeader("In this playlist") }
+                        item(span = { GridItemSpan(maxLineSpan) }) { GridHeader(t("In this playlist")) }
                         items(fromPlaylist, key = { "p${it.songId}" }) { choice -> ArtworkTile(choice) { pickSong(choice, playlistId, onDismiss, actions.editPlaylistCover) } }
                     }
                     if (fromLibrary.isNotEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }) { GridHeader("Albums") }
+                        item(span = { GridItemSpan(maxLineSpan) }) { GridHeader(t("Albums")) }
                         items(fromLibrary, key = { "a${it.songId}" }) { choice -> ArtworkTile(choice) { pickSong(choice, playlistId, onDismiss, actions.editPlaylistCover) } }
                     }
                     if (fromPlaylist.isEmpty() && fromLibrary.isEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Text(
-                                "No artwork found in your music yet.",
+                                t("No artwork found in your music yet."),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp),
@@ -147,15 +148,15 @@ fun PlaylistCoverSheet(playlistId: Long, onDismiss: () -> Unit) {
 
     if (confirmRemove) {
         ConfirmDialog(
-            title = "Remove playlist cover?",
-            message = "The playlist shows its default artwork again.",
-            confirmLabel = "Remove",
+            title = t("Remove playlist cover?"),
+            message = t("The playlist shows its default artwork again."),
+            confirmLabel = t("Remove"),
             onDismiss = { confirmRemove = false },
             onConfirm = {
                 confirmRemove = false
                 container.appScope.launch {
                     container.playlistCovers.remove(playlistId)
-                    container.events.show("Playlist cover removed")
+                    container.events.show(t("Playlist cover removed"))
                 }
                 onDismiss()
             },

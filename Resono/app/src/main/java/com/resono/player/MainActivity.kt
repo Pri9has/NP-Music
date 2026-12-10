@@ -25,6 +25,9 @@ import com.resono.player.ui.permission.PermissionScreen
 import com.resono.player.ui.permission.Permissions
 import com.resono.player.ui.theme.ResonoTheme
 import com.resono.player.ui.update.UpdateDialog
+import com.resono.player.ui.theme.PhotoBackdrop
+import com.resono.player.ui.help.AppDialogsHost
+import com.resono.player.domain.model.AppSettings
 import com.resono.player.update.UpdateWorker
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +39,9 @@ class MainActivity : ComponentActivity() {
     private val openRequests = Channel<String>(Channel.CONFLATED)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The language may have been changed in Android's own app settings (Android 13+),
+        // which restarts this screen but not the app: reload the text for it.
+        com.resono.player.i18n.I18n.init(this)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         handleIntent(intent)
@@ -46,7 +52,7 @@ class MainActivity : ComponentActivity() {
             val settings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = null)
             // Wait one frame for stored settings so the wrong theme never flashes.
             settings?.let { s ->
-                ResonoTheme(s) { ResonoRoot(requests) }
+                ResonoTheme(s) { ResonoRoot(requests, s) }
             }
         }
     }
@@ -56,6 +62,8 @@ class MainActivity : ComponentActivity() {
         appContainer.player.connect()
         // Opening the app shows the update dialog when a newer release is out.
         appContainer.updates.onAppOpened()
+        // Now and then (after a week and 20 songs), ask for a rating, unless the update message is up.
+        appContainer.help.onAppOpened { appContainer.updates.prompt.value != null }
     }
 
     override fun onStop() {
@@ -91,7 +99,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun ResonoRoot(openRequests: Flow<String>) {
+private fun ResonoRoot(openRequests: Flow<String>, settings: AppSettings) {
     val context = LocalContext.current
     var hasPermission by remember { mutableStateOf(Permissions.hasAudio(context)) }
     LifecycleResumeEffect(Unit) {
@@ -103,6 +111,7 @@ private fun ResonoRoot(openRequests: Flow<String>) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
+        PhotoBackdrop(settings)
         if (hasPermission) {
             LaunchedEffect(Unit) { context.appContainer.library.startWatching() }
             AppScaffold(openRequests)
@@ -111,6 +120,7 @@ private fun ResonoRoot(openRequests: Flow<String>) {
         }
     }
     UpdatePrompt()
+    AppDialogsHost()
 }
 
 /** The update dialog, over whatever screen is open, when a newer release is waiting. */

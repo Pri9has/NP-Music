@@ -60,6 +60,7 @@ class AppContainer(app: Application) {
     val player = PlayerConnection(app, appScope)
     val widgets = WidgetUpdater(app, settings, customArtwork, appScope)
     val updates = UpdateManager(app, settings, appScope)
+    val help = com.resono.player.help.HelpManager(app, appScope)
     val backup = BackupManager(app, database, app.settingsStore, app.audioEffectsStore, effects, playlists, playlistCovers, customArtwork)
 }
 
@@ -69,6 +70,8 @@ class ResonoApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        // The app's language (English, Bangla or Hindi) before any text is shown.
+        com.resono.player.i18n.I18n.init(this)
         container = AppContainer(this)
         // Home-screen widgets follow theme and settings changes even while nothing plays.
         container.widgets.start()

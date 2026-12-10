@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home-screen widgets -->
+    <string name="widget_mini_label">মিনি প্লেয়ার</string>
+    <string name="widget_mini_description">কভার, ওয়েভফর্ম প্রোগ্রেস ও প্লেব্যাক কন্ট্রোল</string>
+    <string name="widget_vinyl_label">ভিনাইল স্পিন</string>
+    <string name="widget_vinyl_description">গান বাজার সময় ঘুরতে থাকা একটি রেকর্ড</string>
+    <string name="widget_compact_label">কমপ্যাক্ট</string>
+    <string name="widget_compact_description">এক সারি: কভার, গান ও একটি প্লে বোতাম</string>
+    <string name="widget_cover">অ্যালবাম কভার</string>
+    <string name="widget_open_library">লাইব্রেরি খুলুন</string>
+    <string name="widget_play">বাজান</string>
+    <string name="widget_pause">থামান</string>
+    <string name="widget_next">পরেরটি</string>
+    <string name="widget_previous">আগেরটি</string>
+    <string name="widget_nothing_playing">গান বেছে নিতে ট্যাপ করুন</string>
+    <string name="widget_unknown_title">অজানা গান</string>
+    <string name="widget_unknown_artist">অজানা শিল্পী</string>
+</resources>

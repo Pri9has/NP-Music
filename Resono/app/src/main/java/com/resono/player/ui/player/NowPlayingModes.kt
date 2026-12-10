@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.i18n.t
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.accessibility.AccessibilityManager
@@ -380,9 +381,9 @@ internal fun ModePanel(
             .padding(top = topInset + 8.dp, bottom = bottomInset + 8.dp)
             .selectableGroup(),
     ) {
-        Text("Display mode", style = MaterialTheme.typography.titleLarge)
+        Text(t("Display mode"), style = MaterialTheme.typography.titleLarge)
         Text(
-            "Swipe back to return to the player",
+            t("Swipe back to return to the player"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -415,9 +416,9 @@ private fun BackgroundEntry(mode: NowPlayingMode, background: NowPlayingBackgrou
         BackgroundSwatch(background, if (tint.isSpecified) tint else scheme.primary, 44.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text("Background", style = MaterialTheme.typography.titleSmall)
+            Text(t("Background"), style = MaterialTheme.typography.titleSmall)
             Text(
-                "${background.summary()} · for ${mode.label}",
+                t("{0} · for {1}", background.summary(), t(mode.label)),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
                 maxLines = 2,
@@ -457,11 +458,11 @@ private fun ModeOption(mode: NowPlayingMode, selected: Boolean, onClick: () -> U
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(mode.label, style = MaterialTheme.typography.titleSmall)
-            Text(mode.description, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            Text(t(mode.label), style = MaterialTheme.typography.titleSmall)
+            Text(t(mode.description), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
         if (selected) {
-            Icon(Icons.Rounded.CheckCircle, contentDescription = "Selected", tint = scheme.primary)
+            Icon(Icons.Rounded.CheckCircle, contentDescription = t("Selected"), tint = scheme.primary)
         }
     }
 }

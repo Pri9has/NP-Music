@@ -1,5 +1,6 @@
 package com.resono.player.ui.equalizer
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -57,7 +58,7 @@ fun VerticalFader(
 
     Canvas(
         modifier = modifier
-            .semantics { contentDescription = "$label ${"%.1f".format(value)} dB" }
+            .semantics { contentDescription = t("{0} {1} dB", label, "%.1f".format(value)) }
             .pointerInput(range) {
                 val inset = 14.dp.toPx()
                 detectTapGestures(

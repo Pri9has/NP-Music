@@ -23,7 +23,10 @@ import com.resono.player.audio.formats.WavPackInfo
  * the decoded frame to the exact time.
  */
 @UnstableApi
-class WavPackExtractor : Extractor {
+class WavPackExtractor(
+    /** Tags to pass on with the format (ReplayGain); read lazily, on the loading thread. */
+    private val metadata: () -> androidx.media3.common.Metadata? = { null },
+) : Extractor {
     private lateinit var track: TrackOutput
     private lateinit var output: ExtractorOutput
     private var info: WavPackInfo? = null
@@ -114,6 +117,7 @@ class WavPackExtractor : Extractor {
                 .setCodecs("wavpack")
                 .setSampleRate(parsed.sampleRate)
                 .setChannelCount(parsed.channels)
+                .setMetadata(metadata())
                 .build(),
         )
         val durationUs = parsed.durationUs

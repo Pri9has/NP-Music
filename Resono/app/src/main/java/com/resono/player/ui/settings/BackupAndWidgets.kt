@@ -1,5 +1,6 @@
 package com.resono.player.ui.settings
 
+import com.resono.player.i18n.t
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.net.Uri
@@ -73,8 +74,8 @@ internal fun WidgetsRow() {
     var open by remember { mutableStateOf(false) }
     NavRow(
         icon = Icons.Rounded.Widgets,
-        title = "Add a widget",
-        subtitle = "Mini Player, Vinyl Spin or Compact. They follow your Now Playing background.",
+        title = t("Add a widget"),
+        subtitle = t("Mini Player, Vinyl Spin or Compact. They follow your Now Playing background."),
     ) { open = true }
     if (open) WidgetPickerDialog(onDismiss = { open = false })
 }
@@ -88,7 +89,7 @@ private fun WidgetPickerDialog(onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Home screen widgets") },
+        title = { Text(t("Home screen widgets")) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -96,9 +97,9 @@ private fun WidgetPickerDialog(onDismiss: () -> Unit) {
             ) {
                 Text(
                     if (canPin) {
-                        "Tap one to put it on your home screen."
+                        t("Tap one to put it on your home screen.")
                     } else {
-                        "Long-press an empty spot on your home screen, tap Widgets and find N Music."
+                        t("Long-press an empty spot on your home screen, tap Widgets and find N Music.")
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
@@ -107,7 +108,7 @@ private fun WidgetPickerDialog(onDismiss: () -> Unit) {
                     Surface(
                         onClick = {
                             val added = canPin && manager.requestPinAppWidget(ComponentName(context, option.provider), null, null)
-                            if (added) onDismiss() else container.events.show("Add it from your home screen's Widgets list")
+                            if (added) onDismiss() else container.events.show(t("Add it from your home screen's Widgets list"))
                         },
                         shape = RoundedCornerShape(16.dp),
                         color = scheme.surfaceContainerHigh,
@@ -120,14 +121,14 @@ private fun WidgetPickerDialog(onDismiss: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp),
                             )
                             Spacer(Modifier.size(8.dp))
-                            Text(option.title, style = MaterialTheme.typography.titleSmall)
-                            Text(option.description, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                            Text(t(option.title), style = MaterialTheme.typography.titleSmall)
+                            Text(t(option.description), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close")) } },
     )
 }
 
@@ -151,9 +152,9 @@ internal fun BackupRows() {
             try {
                 block()
             } catch (e: BackupException) {
-                container.events.show(e.message ?: "Something went wrong")
+                container.events.show(e.message ?: t("Something went wrong"))
             } catch (e: Exception) {
-                container.events.show("Something went wrong: ${e.message ?: e.javaClass.simpleName}")
+                container.events.show(t("Something went wrong: {0}", e.message ?: e.javaClass.simpleName))
             } finally {
                 withContext(Dispatchers.Main) { busy = null }
             }
@@ -162,15 +163,15 @@ internal fun BackupRows() {
 
     val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) {
-            launchTask("Creating backup…") {
+            launchTask(t("Creating backup…")) {
                 val info = container.backup.create(uri)
-                container.events.show("Backup saved · ${info.summary()}")
+                container.events.show(t("Backup saved · {0}", info.summary()))
             }
         }
     }
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            launchTask("Reading backup…") {
+            launchTask(t("Reading backup…")) {
                 val info = container.backup.inspect(uri)
                 withContext(Dispatchers.Main) { choosing = uri to info }
             }
@@ -180,13 +181,13 @@ internal fun BackupRows() {
     Column {
         NavRow(
             icon = Icons.Rounded.Backup,
-            title = "Create backup",
-            subtitle = "Save playlists, favourites, lyrics, covers and settings to a file",
+            title = t("Create backup"),
+            subtitle = t("Save playlists, favourites, lyrics, covers and settings to a file"),
         ) { createLauncher.launch(container.backup.suggestedFileName()) }
         NavRow(
             icon = Icons.Rounded.Restore,
-            title = "Restore from backup",
-            subtitle = "Bring them back on this phone or a new one",
+            title = t("Restore from backup"),
+            subtitle = t("Bring them back on this phone or a new one"),
         ) { openLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }
     }
 
@@ -197,7 +198,7 @@ internal fun BackupRows() {
             onDismiss = { choosing = null },
             onRestore = { parts ->
                 choosing = null
-                launchTask("Restoring…") {
+                launchTask(t("Restoring…")) {
                     val result = container.backup.restore(uri, parts)
                     withContext(Dispatchers.Main) { report = result }
                 }
@@ -214,7 +215,7 @@ private fun BackupInfo.summary(): String = buildList {
     counts[BackupPart.COVERS]?.takeIf { it > 0 }?.let { add(plural(it, "cover", "covers")) }
 }.ifEmpty { listOf("settings") }.joinToString(", ")
 
-private fun plural(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+private fun plural(n: Int, one: String, many: String) = if (one == "song") com.resono.player.util.pluralSongs(n) else "$n ${if (n == 1) t(one) else t(many)}"
 
 private fun countLabel(part: BackupPart, n: Int): String? = when (part) {
     BackupPart.SETTINGS -> null
@@ -248,11 +249,11 @@ private fun RestoreChoiceDialog(info: BackupInfo, onDismiss: () -> Unit, onResto
     val date = remember(info.createdAt) { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(info.createdAt)) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Restore backup") },
+        title = { Text(t("Restore backup")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "Made $date with N Music ${info.appVersion}. Choose what to bring back:",
+                    t("Made {0} with N Music {1}. Choose what to bring back:", date, info.appVersion),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                 )
@@ -264,7 +265,7 @@ private fun RestoreChoiceDialog(info: BackupInfo, onDismiss: () -> Unit, onResto
                             onCheckedChange = { on -> selected = if (on) selected + part else selected - part },
                         )
                         Column(Modifier.weight(1f)) {
-                            Text(part.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(t(part.label), style = MaterialTheme.typography.bodyLarge)
                             countLabel(part, info.counts[part] ?: 0)?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                             }
@@ -273,17 +274,16 @@ private fun RestoreChoiceDialog(info: BackupInfo, onDismiss: () -> Unit, onResto
                 }
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    "Settings replace your current ones. A playlist with the same name is replaced; " +
-                        "favourites, history, lyrics and covers are added. Your music files are never changed.",
+                    t("Settings replace your current ones. A playlist with the same name is replaced; favourites, history, lyrics and covers are added. Your music files are never changed."),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onRestore(selected) }, enabled = selected.isNotEmpty()) { Text("Restore") }
+            TextButton(onClick = { onRestore(selected) }, enabled = selected.isNotEmpty()) { Text(t("Restore")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }
 
@@ -293,7 +293,7 @@ private fun RestoreReportDialog(report: RestoreReport, onDismiss: () -> Unit) {
         report.restored.forEach { (part, n) ->
             add(
                 when (part) {
-                    BackupPart.SETTINGS -> "Settings and equalizer"
+                    BackupPart.SETTINGS -> t("Settings and equalizer")
                     else -> countLabel(part, n)!!.replaceFirstChar { it.uppercase() }
                 },
             )
@@ -301,23 +301,23 @@ private fun RestoreReportDialog(report: RestoreReport, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Restore complete") },
+        title = { Text(t("Restore complete")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (lines.isEmpty()) Text("Nothing needed restoring.")
+                if (lines.isEmpty()) Text(t("Nothing needed restoring."))
                 lines.forEach { Text("• $it", style = MaterialTheme.typography.bodyLarge) }
                 if (report.missingSongs > 0) {
                     Spacer(Modifier.size(6.dp))
                     Text(
-                        "${plural(report.missingSongs, "song", "songs")} from the backup aren't on this phone, so they were skipped. " +
-                            "Copy them to this phone and restore again to include them.",
+                        t("{0} from the backup aren't on this phone, so they were skipped. ", plural(report.missingSongs, "song", "songs")) +
+                            t("Copy them to this phone and restore again to include them."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Done")) } },
     )
 }
 

@@ -1,5 +1,6 @@
 package com.resono.player.ui.artwork
 
+import com.resono.player.i18n.t
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -71,7 +72,7 @@ fun ArtworkEditorScreen(songId: Long, onBack: () -> Unit, pickOnOpen: Boolean = 
                 initialEdit = null
                 sourceVersion++
             } catch (e: Exception) {
-                container.events.show(e.message ?: "That image couldn't be opened")
+                container.events.show(e.message ?: t("That image couldn't be opened"))
             }
         }
     }
@@ -93,15 +94,15 @@ fun ArtworkEditorScreen(songId: Long, onBack: () -> Unit, pickOnOpen: Boolean = 
         defaultAspect = AspectPreset.SQUARE,
         saving = saving,
         confirmAlwaysEnabled = newSource || !hasCustom,
-        emptyMessage = "This song has no artwork to crop.\nPick an image from your gallery.",
+        emptyMessage = t("This song has no artwork to crop.\nPick an image from your gallery."),
         previews = listOf(
-            CropPreviewSlot("Player", 84.dp, 9.dp),
-            CropPreviewSlot("Mini player", 44.dp, 8.dp),
-            CropPreviewSlot("Lists", 48.dp, 10.dp),
+            CropPreviewSlot(t("Player"), 84.dp, 9.dp),
+            CropPreviewSlot(t("Mini player"), 44.dp, 8.dp),
+            CropPreviewSlot(t("Lists"), 48.dp, 10.dp),
         ),
         menu = buildList {
-            add(CropMenuAction("Replace image", Icons.Rounded.PhotoLibrary) { pick() })
-            if (hasCustom) add(CropMenuAction("Restore original", Icons.Rounded.Restore) { confirmRestore = true })
+            add(CropMenuAction(t("Replace image"), Icons.Rounded.PhotoLibrary) { pick() })
+            if (hasCustom) add(CropMenuAction(t("Restore original"), Icons.Rounded.Restore) { confirmRestore = true })
         },
         onPickImage = { pick() },
         onCancel = { changed -> if (changed || newSource) confirmDiscard = true else onBack() },
@@ -113,11 +114,11 @@ fun ArtworkEditorScreen(songId: Long, onBack: () -> Unit, pickOnOpen: Boolean = 
                 scope.launch {
                     try {
                         container.customArtwork.saveEdited(s, bitmap, edit, replacement = replaced, newSource = newSource)
-                        container.events.show("Cover saved")
+                        container.events.show(t("Cover saved"))
                         onBack()
                     } catch (e: Exception) {
                         saving = false
-                        container.events.show(e.message ?: "Couldn't save the cover")
+                        container.events.show(e.message ?: t("Couldn't save the cover"))
                     }
                 }
             }
@@ -126,15 +127,15 @@ fun ArtworkEditorScreen(songId: Long, onBack: () -> Unit, pickOnOpen: Boolean = 
 
     if (confirmRestore) {
         ConfirmDialog(
-            title = "Restore original artwork?",
-            message = "Your custom cover for this song is removed and the song's own artwork is shown again.",
-            confirmLabel = "Restore",
+            title = t("Restore original artwork?"),
+            message = t("Your custom cover for this song is removed and the song's own artwork is shown again."),
+            confirmLabel = t("Restore"),
             onDismiss = { confirmRestore = false },
             onConfirm = {
                 confirmRestore = false
                 scope.launch {
                     container.customArtwork.restoreOriginal(songId)
-                    container.events.show("Original artwork restored")
+                    container.events.show(t("Original artwork restored"))
                     onBack()
                 }
             },
@@ -142,9 +143,9 @@ fun ArtworkEditorScreen(songId: Long, onBack: () -> Unit, pickOnOpen: Boolean = 
     }
     if (confirmDiscard) {
         ConfirmDialog(
-            title = "Discard changes?",
-            message = "Your cover changes haven't been saved. The current cover stays as it is.",
-            confirmLabel = "Discard",
+            title = t("Discard changes?"),
+            message = t("Your cover changes haven't been saved. The current cover stays as it is."),
+            confirmLabel = t("Discard"),
             onDismiss = { confirmDiscard = false },
             onConfirm = {
                 confirmDiscard = false

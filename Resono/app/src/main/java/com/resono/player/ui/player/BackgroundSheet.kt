@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -145,9 +146,9 @@ internal fun BackgroundSheet(
                 .padding(bottom = 16.dp)
                 .navigationBarsPadding(),
         ) {
-            Text("Background", style = MaterialTheme.typography.titleLarge)
+            Text(t("Background"), style = MaterialTheme.typography.titleLarge)
             Text(
-                "Each display mode keeps its own background. Original follows every song's cover.",
+                t("Each display mode keeps its own background. Original follows every song's cover."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -158,7 +159,7 @@ internal fun BackgroundSheet(
                     FilterChip(
                         selected = m == mode,
                         onClick = { mode = m },
-                        label = { Text(m.label) },
+                        label = { Text(t(m.label)) },
                         leadingIcon = { BackgroundSwatch(bg, tint, 16.dp) },
                     )
                 }
@@ -190,16 +191,16 @@ internal fun BackgroundSheet(
             Spacer(Modifier.height(18.dp))
             when (draft.type) {
                 BackgroundType.ORIGINAL -> Text(
-                    "The player takes its colours from each song's cover, as it always has.",
+                    t("The player takes its colours from each song's cover, as it always has."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                BackgroundType.DARK -> ShadePicker("Dark shades", DARK_SHADES, draft.dark) { update(draft.copy(dark = it)) }
-                BackgroundType.WHITE -> ShadePicker("Light shades", LIGHT_SHADES, draft.light) { update(draft.copy(light = it)) }
+                BackgroundType.DARK -> ShadePicker(t("Dark shades"), DARK_SHADES, draft.dark) { update(draft.copy(dark = it)) }
+                BackgroundType.WHITE -> ShadePicker(t("Light shades"), LIGHT_SHADES, draft.light) { update(draft.copy(light = it)) }
                 BackgroundType.SOLID -> {
-                    ShadePicker("Colours", SOLID_COLORS, draft.solid) { update(draft.copy(solid = it)) }
+                    ShadePicker(t("Colours"), SOLID_COLORS, draft.solid) { update(draft.copy(solid = it)) }
                     Spacer(Modifier.height(14.dp))
-                    SectionLabel("Your colour")
+                    SectionLabel(t("Your colour"))
                     ColorPicker(draft.solid) { update(draft.copy(solid = it)) }
                 }
                 BackgroundType.GRADIENT -> GradientEditor(draft, tint) { update(it) }
@@ -211,13 +212,13 @@ internal fun BackgroundSheet(
                         drafts[m] = draft
                         preview(m, draft)
                     }
-                    container.events.show("Background applied to all display modes")
-                }) { Text("Use for all modes") }
+                    container.events.show(t("Background applied to all display modes"))
+                }) { Text(t("Use for all modes")) }
                 Spacer(Modifier.weight(1f))
                 OutlinedButton(onClick = { update(NowPlayingBackground.DEFAULT) }, enabled = draft != NowPlayingBackground.DEFAULT) {
                     Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Reset to default")
+                    Text(t("Reset to default"))
                 }
             }
         }
@@ -249,12 +250,12 @@ private fun TypeOption(type: BackgroundType, selected: Boolean, swatch: NowPlayi
         BackgroundSwatch(swatch, tint, 24.dp)
         Spacer(Modifier.width(10.dp))
         Text(
-            type.label,
+            t(type.label),
             style = MaterialTheme.typography.bodyLarge,
             color = if (selected) scheme.primary else scheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        if (selected) Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = scheme.primary, modifier = Modifier.size(18.dp))
+        if (selected) Icon(Icons.Rounded.Check, contentDescription = t("Selected"), tint = scheme.primary, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -267,7 +268,7 @@ private fun ShadePicker(title: String, shades: List<NamedColor>, selected: Long,
         shades.forEach { shade -> ColorDot(Color(shade.argb), shade.name, selected = shade.argb == selected, size = 38.dp) { onPick(shade.argb) } }
     }
     Spacer(Modifier.height(8.dp))
-    val name = shades.firstOrNull { it.argb == selected }?.name ?: "Custom"
+    val name = shades.firstOrNull { it.argb == selected }?.name ?: t("Custom")
     Text(
         "$name · ${ColorMath.hex(selected)}",
         style = MaterialTheme.typography.bodySmall,
@@ -281,7 +282,7 @@ private fun ColorDot(color: Color, name: String, selected: Boolean, size: Dp, on
     Box(
         Modifier
             .size(size)
-            .semantics { contentDescription = name }
+            .semantics { contentDescription = t(name) }
             .clip(CircleShape)
             .clickable(onClick = onClick)
             .border(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.onSurface.copy(alpha = 0.2f), CircleShape)
@@ -324,7 +325,7 @@ private fun ColorPicker(color: Long, onChange: (Long) -> Unit) {
             .fillMaxWidth()
             .height(132.dp)
             .clip(shape)
-            .semantics { contentDescription = "Saturation and brightness" }
+            .semantics { contentDescription = t("Saturation and brightness") }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -358,7 +359,7 @@ private fun ColorPicker(color: Long, onChange: (Long) -> Unit) {
             .fillMaxWidth()
             .height(26.dp)
             .clip(CircleShape)
-            .semantics { contentDescription = "Hue" }
+            .semantics { contentDescription = t("Hue") }
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
@@ -394,7 +395,7 @@ private fun GradientEditor(background: NowPlayingBackground, tint: Color, onChan
     var selected by remember { mutableIntStateOf(0) }
     val stop = selected.coerceIn(0, stops.lastIndex)
 
-    SectionLabel("Presets")
+    SectionLabel(t("Presets"))
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         GRADIENT_PRESETS.forEach { preset ->
             PresetChip(preset, background, selected = preset.colors == stops) {
@@ -405,10 +406,10 @@ private fun GradientEditor(background: NowPlayingBackground, tint: Color, onChan
     }
 
     Spacer(Modifier.height(16.dp))
-    SectionLabel("Colours")
+    SectionLabel(t("Colours"))
     Row(verticalAlignment = Alignment.CenterVertically) {
         stops.forEachIndexed { i, c ->
-            ColorDot(Color(c), "Colour ${i + 1}", selected = i == stop, size = 40.dp) { selected = i }
+            ColorDot(Color(c), t("Colour {0}", i + 1), selected = i == stop, size = 40.dp) { selected = i }
             Spacer(Modifier.width(10.dp))
         }
         if (stops.size < NowPlayingBackground.MAX_STOPS) {
@@ -416,17 +417,17 @@ private fun GradientEditor(background: NowPlayingBackground, tint: Color, onChan
                 val added = ColorMath.blend(stops.last(), stops.first(), 0.5f)
                 onChange(background.copy(gradient = stops + added))
                 selected = stops.size
-            }) { Icon(Icons.Rounded.Add, contentDescription = "Add colour") }
+            }) { Icon(Icons.Rounded.Add, contentDescription = t("Add colour")) }
         }
         Spacer(Modifier.weight(1f))
         IconButton(onClick = { onChange(background.copy(gradient = stops.reversed())) }) {
-            Icon(Icons.Rounded.SwapHoriz, contentDescription = "Reverse colours")
+            Icon(Icons.Rounded.SwapHoriz, contentDescription = t("Reverse colours"))
         }
         if (stops.size > NowPlayingBackground.MIN_STOPS) {
             IconButton(onClick = {
                 onChange(background.copy(gradient = stops.filterIndexed { i, _ -> i != stop }))
                 selected = max(0, stop - 1)
-            }) { Icon(Icons.Rounded.Close, contentDescription = "Remove colour ${stop + 1}") }
+            }) { Icon(Icons.Rounded.Close, contentDescription = t("Remove colour {0}", stop + 1)) }
         }
     }
     Spacer(Modifier.height(10.dp))
@@ -443,17 +444,17 @@ private fun GradientEditor(background: NowPlayingBackground, tint: Color, onChan
     }
 
     Spacer(Modifier.height(16.dp))
-    SectionLabel("Direction · ${background.direction.label}")
+    SectionLabel(t("Direction · {0}", t(background.direction.label)))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         GradientDirection.entries.forEach { d ->
             MiniGradient(background.copy(direction = d), selected = d == background.direction, label = null, arrow = d, onClick = { onChange(background.copy(direction = d)) })
         }
     }
     Spacer(Modifier.height(16.dp))
-    SectionLabel("Style")
+    SectionLabel(t("Style"))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         GradientStyle.entries.forEach { st ->
-            MiniGradient(background.copy(style = st), selected = st == background.style, label = st.label, arrow = null, onClick = { onChange(background.copy(style = st)) })
+            MiniGradient(background.copy(style = st), selected = st == background.style, label = t(st.label), arrow = null, onClick = { onChange(background.copy(style = st)) })
         }
     }
 }
@@ -463,7 +464,7 @@ private fun PresetChip(preset: GradientPreset, current: NowPlayingBackground, se
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         MiniGradient(current.copy(gradient = preset.colors), selected = selected, label = null, arrow = null, onClick = onClick, width = 64.dp, height = 40.dp)
         Spacer(Modifier.height(4.dp))
-        Text(preset.name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t(preset.name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -489,7 +490,7 @@ private fun MiniGradient(
                 .size(width, height)
                 .clip(shape)
                 .border(if (selected) 2.dp else 1.dp, if (selected) scheme.primary else scheme.onSurface.copy(alpha = 0.18f), shape)
-                .semantics { contentDescription = label ?: arrow?.label ?: "Gradient" }
+                .semantics { contentDescription = label ?: arrow?.label ?: t("Gradient") }
                 .clickable(onClick = onClick),
         ) {
             paint?.let { drawBackgroundPaint(it) }

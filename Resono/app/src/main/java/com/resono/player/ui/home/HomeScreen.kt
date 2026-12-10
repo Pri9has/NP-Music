@@ -1,5 +1,6 @@
 package com.resono.player.ui.home
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -126,9 +127,9 @@ fun HomeScreen() {
             } else {
                 EmptyState(
                     icon = Icons.Rounded.LibraryMusic,
-                    title = "No music found",
-                    message = scan.error ?: "Copy audio files to your device (for example the Music folder), then rescan.",
-                    actionLabel = "Rescan library",
+                    title = t("No music found"),
+                    message = scan.error ?: t("Copy audio files to your device (for example the Music folder), then rescan."),
+                    actionLabel = t("Rescan library"),
                     onAction = { vm.rescan() },
                 )
             }
@@ -151,12 +152,12 @@ fun HomeScreen() {
         item {
             EqualizerQuickCard(eq = eq, onOpen = actions.openEqualizer, onToggle = { vm.setEqEnabled(it) })
         }
-        songCarousel("Recently played", data.recentlyPlayed) { actions.openCollection(CollectionType.RECENTLY_PLAYED, "") }
-        songCarousel("Recently added", data.recentlyAdded) { actions.openCollection(CollectionType.RECENTLY_ADDED, "") }
-        songCarousel("Most played", data.mostPlayed) { actions.openCollection(CollectionType.MOST_PLAYED, "") }
-        songCarousel("Favorites", data.favorites) { actions.openCollection(CollectionType.FAVORITES, "") }
+        songCarousel(t("Recently played"), data.recentlyPlayed) { actions.openCollection(CollectionType.RECENTLY_PLAYED, "") }
+        songCarousel(t("Recently added"), data.recentlyAdded) { actions.openCollection(CollectionType.RECENTLY_ADDED, "") }
+        songCarousel(t("Most played"), data.mostPlayed) { actions.openCollection(CollectionType.MOST_PLAYED, "") }
+        songCarousel(t("Favorites"), data.favorites) { actions.openCollection(CollectionType.FAVORITES, "") }
         if (data.albums.isNotEmpty()) {
-            item { SectionHeader("Albums") }
+            item { SectionHeader(t("Albums")) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 14.dp)) {
                     items(data.albums, key = { it.key }) { album ->
@@ -166,7 +167,7 @@ fun HomeScreen() {
             }
         }
         if (data.artists.isNotEmpty()) {
-            item { SectionHeader("Artists") }
+            item { SectionHeader(t("Artists")) }
             item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 14.dp)) {
                     items(data.artists, key = { it.key }) { artist ->
@@ -199,10 +200,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.songCarousel(
 private fun Greeting(songCount: Int, onShuffleAll: () -> Unit) {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val greeting = when (hour) {
-        in 5..11 -> "Good morning"
-        in 12..16 -> "Good afternoon"
-        in 17..21 -> "Good evening"
-        else -> "Late-night listening"
+        in 5..11 -> t("Good morning")
+        in 12..16 -> t("Good afternoon")
+        in 17..21 -> t("Good evening")
+        else -> t("Late-night listening")
     }
     val scheme = MaterialTheme.colorScheme
     Box(
@@ -216,7 +217,7 @@ private fun Greeting(songCount: Int, onShuffleAll: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(greeting, style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "$songCount tracks in your library",
+                    t("{0} tracks in your library", songCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                 )
@@ -226,7 +227,7 @@ private fun Greeting(songCount: Int, onShuffleAll: () -> Unit) {
                 modifier = Modifier.size(52.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(containerColor = scheme.primary),
             ) {
-                Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle all songs", tint = scheme.onPrimary)
+                Icon(Icons.Rounded.Shuffle, contentDescription = t("Shuffle all songs"), tint = scheme.onPrimary)
             }
         }
     }
@@ -248,7 +249,7 @@ private fun ContinueListening(player: PlayerState, onOpen: () -> Unit, onPlayPau
             ArtworkImage(current.songId, Modifier.size(64.dp), RoundedCornerShape(14.dp), 28.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("CONTINUE LISTENING", style = MaterialTheme.typography.labelSmall, color = scheme.primary)
+                Text(t("CONTINUE LISTENING"), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
                 Spacer(Modifier.height(2.dp))
                 Text(current.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(current.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -256,7 +257,7 @@ private fun ContinueListening(player: PlayerState, onOpen: () -> Unit, onPlayPau
             FilledIconButton(onClick = onPlayPause, modifier = Modifier.size(48.dp), shape = CircleShape) {
                 Icon(
                     if (player.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (player.isPlaying) "Pause" else "Play",
+                    contentDescription = if (player.isPlaying) t("Pause") else t("Play"),
                 )
             }
         }
@@ -283,9 +284,9 @@ private fun EqualizerQuickCard(eq: EqSettings, onOpen: () -> Unit, onToggle: (Bo
             ) { Icon(Icons.Rounded.Equalizer, contentDescription = null, tint = scheme.primary) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                Text("Equalizer", style = MaterialTheme.typography.titleMedium)
+                Text(t("Equalizer"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (eq.enabled) "Preset: ${eq.presetName}" else "Off",
+                    if (eq.enabled) t("Preset: {0}", t(eq.presetName)) else t("Off"),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                 )

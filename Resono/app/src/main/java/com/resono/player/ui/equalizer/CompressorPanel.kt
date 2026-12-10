@@ -1,5 +1,6 @@
 package com.resono.player.ui.equalizer
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -109,8 +110,8 @@ internal fun CompressorTab(
 
     Panel {
         PanelHeader(
-            title = "Compressor",
-            subtitle = "Evens out loud and quiet parts, so you hear the detail without reaching for the volume.",
+            title = t("Compressor"),
+            subtitle = t("Evens out loud and quiet parts, so you hear the detail without reaching for the volume."),
             checked = params.enabled,
             onCheckedChange = onEnabled,
         )
@@ -122,9 +123,9 @@ internal fun CompressorTab(
         }
         Caption(
             if (active) {
-                "The line shows how loud the sound comes out for each input level. The dot follows the music."
+                t("The line shows how loud the sound comes out for each input level. The dot follows the music.")
             } else {
-                "Switch on to start, or pick a preset below."
+                t("Switch on to start, or pick a preset below.")
             },
         )
     }
@@ -144,40 +145,40 @@ internal fun CompressorTab(
     }
 
     Panel(Modifier.alpha(controlsAlpha)) {
-        Text("Settings", style = MaterialTheme.typography.titleMedium)
+        Text(t("Settings"), style = MaterialTheme.typography.titleMedium)
         LabeledSlider(
-            "Threshold", "${params.thresholdDb.roundToInt()} dB", params.thresholdDb,
+            t("Threshold"), t("{0} dB", params.thresholdDb.roundToInt()), params.thresholdDb,
             CompressorParams.MIN_THRESHOLD..CompressorParams.MAX_THRESHOLD,
             { onChange(params.copy(thresholdDb = it)) },
             snap = { it.roundToInt().toFloat() },
         )
         // Ratio on a curved scale: most of the track covers the musical 1:1–6:1 range.
         LabeledSlider(
-            "Ratio", formatRatio(params.ratio), ratioToPosition(params.ratio), 0f..1f,
+            t("Ratio"), formatRatio(params.ratio), ratioToPosition(params.ratio), 0f..1f,
             { onChange(params.copy(ratio = positionToRatio(it))) },
             snap = { it },
         )
         LogSlider(
-            "Attack", formatMs(params.attackMs), params.attackMs,
+            t("Attack"), formatMs(params.attackMs), params.attackMs,
             CompressorParams.MIN_ATTACK, CompressorParams.MAX_ATTACK,
             { onChange(params.copy(attackMs = tidyMs(it))) },
         )
         LogSlider(
-            "Release", formatMs(params.releaseMs), params.releaseMs,
+            t("Release"), formatMs(params.releaseMs), params.releaseMs,
             CompressorParams.MIN_RELEASE, CompressorParams.MAX_RELEASE,
             { onChange(params.copy(releaseMs = tidyMs(it))) },
         )
         LabeledSlider(
-            "Knee", if (params.kneeDb < 0.5f) "Hard" else "${params.kneeDb.roundToInt()} dB", params.kneeDb,
+            t("Knee"), if (params.kneeDb < 0.5f) t("Hard") else t("{0} dB", params.kneeDb.roundToInt()), params.kneeDb,
             0f..CompressorParams.MAX_KNEE,
             { onChange(params.copy(kneeDb = it)) },
             snap = { it.roundToInt().toFloat() },
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Automatic makeup gain", style = MaterialTheme.typography.bodyLarge)
+                Text(t("Automatic makeup gain"), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "Keeps the loudness about the same when compressing",
+                    t("Keeps the loudness about the same when compressing"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -185,7 +186,7 @@ internal fun CompressorTab(
             Switch(checked = params.autoMakeup, onCheckedChange = { onChange(params.copy(autoMakeup = it, makeupDb = params.effectiveMakeupDb)) })
         }
         LabeledSlider(
-            "Makeup gain",
+            t("Makeup gain"),
             String.format(Locale.US, "+%.1f dB", params.effectiveMakeupDb),
             params.effectiveMakeupDb,
             0f..CompressorParams.MAX_MAKEUP,
@@ -193,7 +194,7 @@ internal fun CompressorTab(
             enabled = !params.autoMakeup,
             snap = { (it * 2).roundToInt() / 2f },
         )
-        Caption("Works after the equalizer and before reverb. The limiter after it still guards against clipping.")
+        Caption(t("Works after the equalizer and before reverb. The limiter after it still guards against clipping."))
     }
 }
 
@@ -204,7 +205,7 @@ private fun TransferGraph(params: CompressorParams, meter: CompressorMeter, modi
     val accent = scheme.primary
     val ink = scheme.onSurface
     val measurer = rememberTextMeasurer()
-    Canvas(modifier.semantics { contentDescription = "Compressor curve" }) {
+    Canvas(modifier.semantics { contentDescription = t("Compressor curve") }) {
         val side = minOf(size.width, size.height)
         val left = (size.width - side) / 2f
         val top = 0f
@@ -221,8 +222,8 @@ private fun TransferGraph(params: CompressorParams, meter: CompressorMeter, modi
             g += 12f
         }
         val labelStyle = TextStyle(fontSize = 9.sp, color = ink.copy(alpha = 0.45f))
-        drawText(measurer.measure("in →", labelStyle), topLeft = Offset(left + side - 28.dp.toPx(), top + side - 14.dp.toPx()))
-        drawText(measurer.measure("out ↑", labelStyle), topLeft = Offset(left + 4.dp.toPx(), top + 2.dp.toPx()))
+        drawText(measurer.measure(t("in →"), labelStyle), topLeft = Offset(left + side - 28.dp.toPx(), top + side - 14.dp.toPx()))
+        drawText(measurer.measure(t("out ↑"), labelStyle), topLeft = Offset(left + 4.dp.toPx(), top + 2.dp.toPx()))
 
         // 1:1 reference.
         drawLine(
@@ -231,23 +232,23 @@ private fun TransferGraph(params: CompressorParams, meter: CompressorMeter, modi
         )
 
         // Knee band and threshold.
-        val t = params.thresholdDb
+        val thr = params.thresholdDb
         val k = params.kneeDb
         if (k > 0.5f) {
-            drawRect(accent.copy(alpha = 0.07f), Offset(x((t - k / 2).coerceAtLeast(GRAPH_MIN_DB)), top), Size(x(t + k / 2) - x(t - k / 2), side))
+            drawRect(accent.copy(alpha = 0.07f), Offset(x((thr - k / 2).coerceAtLeast(GRAPH_MIN_DB)), top), Size(x(thr + k / 2) - x(thr - k / 2), side))
         }
         drawLine(
-            accent.copy(alpha = 0.6f), Offset(x(t), top), Offset(x(t), top + side),
+            accent.copy(alpha = 0.6f), Offset(x(thr), top), Offset(x(thr), top + side),
             strokeWidth = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
         )
-        drawText(measurer.measure("${t.roundToInt()} dB", labelStyle.copy(color = accent)), topLeft = Offset(x(t) + 4.dp.toPx(), top + 14.dp.toPx()))
+        drawText(measurer.measure(t("{0} dB", thr.roundToInt()), labelStyle.copy(color = accent)), topLeft = Offset(x(thr) + 4.dp.toPx(), top + 14.dp.toPx()))
 
         // The curve (with makeup), and the reduction shaded against the 1:1 line.
         val makeup = params.effectiveMakeupDb
         val curve = Path()
         var db = GRAPH_MIN_DB
         while (db <= 0.001f) {
-            val out = db + CompressorParams.gainChangeDb(db.toDouble(), t.toDouble(), params.ratio.toDouble(), k.toDouble()).toFloat() + makeup
+            val out = db + CompressorParams.gainChangeDb(db.toDouble(), thr.toDouble(), params.ratio.toDouble(), k.toDouble()).toFloat() + makeup
             if (db == GRAPH_MIN_DB) curve.moveTo(x(db), y(out)) else curve.lineTo(x(db), y(out))
             db += 0.5f
         }
@@ -285,7 +286,7 @@ private fun ReductionMeter(meter: CompressorMeter, modifier: Modifier = Modifier
     val ink = scheme.onSurface
     val measurer = rememberTextMeasurer()
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = "Gain reduction ${"%.1f".format(reductionDb)} dB" }) {
+        Canvas(Modifier.weight(1f).fillMaxWidth().semantics { contentDescription = t("Gain reduction {0} dB", "%.1f".format(reductionDb)) }) {
             val barWidth = 12.dp.toPx()
             val barLeft = size.width - barWidth - 2.dp.toPx()
             val h = size.height
@@ -307,12 +308,12 @@ private fun ReductionMeter(meter: CompressorMeter, modifier: Modifier = Modifier
             color = if (reductionDb < -0.1f) accent else scheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
         )
-        Text("GR dB", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+        Text(t("GR dB"), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
     }
 }
 
 private fun formatRatio(ratio: Float): String =
-    if (ratio >= CompressorParams.MAX_RATIO - 0.05f) "20 : 1 (limit)" else String.format(Locale.US, "%.1f : 1", ratio)
+    if (ratio >= CompressorParams.MAX_RATIO - 0.05f) t("20 : 1 (limit)") else String.format(Locale.US, "%.1f : 1", ratio)
 
 private fun ratioToPosition(ratio: Float): Float =
     sqrt(((ratio - CompressorParams.MIN_RATIO) / (CompressorParams.MAX_RATIO - CompressorParams.MIN_RATIO)).coerceIn(0f, 1f))
@@ -325,7 +326,7 @@ private fun positionToRatio(p: Float): Float {
 private fun formatMs(ms: Float): String = when {
     ms < 1f -> String.format(Locale.US, "%.1f ms", ms)
     ms < 10f -> String.format(Locale.US, "%.1f ms", ms).replace(".0 ms", " ms")
-    else -> "${ms.roundToInt()} ms"
+    else -> t("{0} ms", ms.roundToInt())
 }
 
 private fun tidyMs(ms: Float): Float = when {

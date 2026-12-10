@@ -11,8 +11,15 @@ enum class ThemeStyle(val label: String, val isDark: Boolean) {
     MIDNIGHT_PURPLE("Midnight Purple", true),
     OCEAN_BLUE("Ocean Blue", true),
     SUNSET("Sunset", true),
+    FOREST("Forest", true),
+    CRIMSON("Crimson", true),
+    GRAPHITE("Graphite", true),
+    MOCHA("Mocha", true),
     SOFT_LIGHT("Soft Light", false),
     PASTEL("Pastel", false),
+    SAND("Sand", false),
+    /** A photo from the gallery behind every screen; the accent comes from the photo. */
+    PHOTO("Your photo", true),
 }
 
 enum class AccentColor(val label: String, val argb: Long) {
@@ -24,6 +31,34 @@ enum class AccentColor(val label: String, val argb: Long) {
     ROSE("Rose", 0xFFFF7AB6),
     LIME("Lime", 0xFFB8E35A),
     ICE("Ice", 0xFF9FE3F0),
+    GOLD("Gold", 0xFFFFD166),
+    TEAL("Teal", 0xFF2EC4B6),
+    INDIGO("Indigo", 0xFF7C83FF),
+    PEACH("Peach", 0xFFFFA77A),
+    CRIMSON("Crimson", 0xFFF2555A),
+    LAVENDER("Lavender", 0xFFC4B5FD),
+    EMERALD("Emerald", 0xFF34D399),
+}
+
+/** How ReplayGain evens out loudness between songs. Stored by name. */
+enum class ReplayGainMode(val label: String, val description: String) {
+    OFF("Off", "Every song plays at its own volume"),
+    TRACK("Track", "Every song at about the same loudness"),
+    ALBUM("Album", "Whole albums at the same loudness, quiet songs stay quiet"),
+    AUTO("Smart", "Album gain while an album plays in order, track gain otherwise"),
+}
+
+/** Extra buttons in the playback notification (and on the lock screen). Stored by name. */
+enum class NotificationButton(val label: String) {
+    FAVOURITE("Favourite"),
+    SHUFFLE("Shuffle"),
+    REPEAT("Repeat"),
+    ;
+
+    companion object {
+        /** The notification has room for two buttons beside previous, play and next. */
+        const val MAX = 2
+    }
 }
 
 /** How the Dynamic Cover Art visualiser draws the album artwork. */
@@ -90,4 +125,16 @@ data class AppSettings(
     val seekSeconds: Int = 10,
     /** Check GitHub in the background and notify when a newer N Music build is released. */
     val updateNotifications: Boolean = true,
+    val replayGain: ReplayGainMode = ReplayGainMode.OFF,
+    /** Added to the ReplayGain of tagged songs, -6..+6 dB. */
+    val replayGainPreampDb: Float = 0f,
+    /** Never raise a song past its stored peak, so ReplayGain can't make it clip. */
+    val replayGainNoClip: Boolean = true,
+    val notificationButtons: Set<NotificationButton> = setOf(NotificationButton.FAVOURITE),
+    /** Photo theme: how much the photo is darkened (0..0.85) and blurred (0..1). */
+    val photoDim: Float = 0.45f,
+    val photoBlur: Float = 0.5f,
+    /** Photo theme: accent picked from the photo, and a stamp that changes with each new photo. */
+    val photoAccent: Long = 0xFFF5B544,
+    val photoVersion: Long = 0L,
 )

@@ -1,5 +1,6 @@
 package com.resono.player.ui.components
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +50,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, onSeeAll: (() ->
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (onSeeAll != null) {
-            TextButton(onClick = onSeeAll) { Text("See all") }
+            TextButton(onClick = onSeeAll) { Text(t("See all")) }
         }
     }
 }
@@ -97,7 +98,7 @@ fun BackTopBar(
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("Back")) }
         },
         actions = { actions() },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -215,7 +216,7 @@ fun GroupRow(group: MusicGroup, onClick: () -> Unit, modifier: Modifier = Modifi
             Text(group.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val detail = when (group.type) {
                 CollectionType.ARTIST, CollectionType.GENRE, CollectionType.COMPOSER ->
-                    "${if (group.albumCount == 1) "1 album" else "${group.albumCount} albums"} • ${pluralSongs(group.songCount)}"
+                    t("{0} • {1}", if (group.albumCount == 1) t("1 album") else t("{0} albums", group.albumCount), pluralSongs(group.songCount))
                 CollectionType.FOLDER -> "${pluralSongs(group.songCount)} • ${group.subtitle.orEmpty()}"
                 else -> pluralSongs(group.songCount)
             }

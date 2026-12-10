@@ -1,5 +1,6 @@
 package com.resono.player.ui.equalizer
 
+import com.resono.player.i18n.t
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -121,9 +122,9 @@ class EqualizerViewModel(private val container: AppContainer) : ViewModel() {
         }
         container.events.show(
             when (tab) {
-                TAB_EQ -> "Equalizer reset"
-                TAB_COMPRESSOR -> "Compressor reset"
-                else -> "Reverb and stereo reset"
+                TAB_EQ -> t("Equalizer reset")
+                TAB_COMPRESSOR -> t("Compressor reset")
+                else -> t("Reverb and stereo reset")
             },
         )
     }
@@ -131,12 +132,12 @@ class EqualizerViewModel(private val container: AppContainer) : ViewModel() {
     fun savePreset(name: String, parametric: Boolean) {
         if (parametric) {
             effects.saveParametricPreset(name)
-            container.events.show("Saved preset “${name.trim()}”")
+            container.events.show(t("Saved preset “{0}”", name.trim()))
             return
         }
         viewModelScope.launch {
             effects.saveCurrentAsPreset(name)
-            container.events.show("Saved preset “$name”")
+            container.events.show(t("Saved preset “{0}”", name))
         }
     }
 
@@ -145,13 +146,13 @@ class EqualizerViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             effects.deletePreset(id)
             effects.applyCustom()
-            container.events.show("Deleted preset “${preset.name}”")
+            container.events.show(t("Deleted preset “{0}”", preset.name))
         }
     }
 
     fun deleteParametricPreset(preset: ParametricPreset) {
         effects.deleteParametricPreset(preset.name)
-        container.events.show("Deleted preset “${preset.name}”")
+        container.events.show(t("Deleted preset “{0}”", preset.name))
     }
 
     companion object {
@@ -203,18 +204,18 @@ fun EqualizerScreen(onBack: () -> Unit) {
             .navigationBarsPadding(),
     ) {
         BackTopBar(
-            title = "Sound",
+            title = t("Sound"),
             onBack = onBack,
             actions = {
                 IconButton(onClick = { vm.reset(tab) }) {
-                    Icon(Icons.Rounded.RestartAlt, contentDescription = "Reset this tab")
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = t("Reset this tab"))
                 }
                 Switch(checked = s.enabled, onCheckedChange = vm::setEnabled, modifier = Modifier.padding(end = 12.dp))
             },
         )
 
         PillTabs(
-            options = listOf("Equalizer", "Compressor", "Reverb"),
+            options = listOf(t("Equalizer"), t("Compressor"), t("Reverb")),
             selected = tab,
             onSelect = { tab = it },
             dots = listOf(s.enabled && eqShaping, s.enabled && s.compressor.enabled, s.enabled && s.reverb.enabled),
@@ -233,11 +234,11 @@ fun EqualizerScreen(onBack: () -> Unit) {
             ) {
                 Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Sound effects are off. Your music plays untouched.",
+                        t("Sound effects are off. Your music plays untouched."),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { vm.setEnabled(true) }) { Text("Turn on") }
+                    TextButton(onClick = { vm.setEnabled(true) }) { Text(t("Turn on")) }
                 }
             }
         }
@@ -286,8 +287,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
                     }
                 }
                 Text(
-                    "All processing runs in N Music's own DSP engine (equalizer → compressor → reverb → stereo → limiter), " +
-                        "so it sounds the same on every device and with speakers, wired, USB and Bluetooth outputs.",
+                    t("All processing runs in N Music's own DSP engine (equalizer → compressor → reverb → stereo → limiter), so it sounds the same on every device and with speakers, wired, USB and Bluetooth outputs."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
@@ -301,9 +301,9 @@ fun EqualizerScreen(onBack: () -> Unit) {
         val current = s.activePresetName
         val builtIn = if (parametric) ParametricEq.preset(current) != null else EqPresets.byName(current) != null
         TextInputDialog(
-            title = if (parametric) "Save parametric preset" else "Save preset",
+            title = if (parametric) t("Save parametric preset") else t("Save preset"),
             initialValue = if (current == EqPresets.CUSTOM || current == ParametricEq.CUSTOM || builtIn) "" else current,
-            placeholder = "Preset name",
+            placeholder = t("Preset name"),
             onDismiss = { saving = false },
             onConfirm = { name ->
                 saving = false
@@ -313,9 +313,9 @@ fun EqualizerScreen(onBack: () -> Unit) {
     }
     confirmDelete?.let { pending ->
         ConfirmDialog(
-            title = "Delete “${pending.name}”?",
-            message = "This removes the saved preset. Your current sound stays as it is.",
-            confirmLabel = "Delete",
+            title = t("Delete “{0}”?", pending.name),
+            message = t("This removes the saved preset. Your current sound stays as it is."),
+            confirmLabel = t("Delete"),
             onDismiss = { confirmDelete = null },
             onConfirm = {
                 confirmDelete = null
@@ -350,7 +350,7 @@ private fun EqualizerTab(
     val selected = if (bands.isEmpty()) -1 else selectedBand.coerceIn(0, bands.lastIndex)
 
     PillTabs(
-        options = listOf("Graphic · 10 bands", "Parametric"),
+        options = listOf(t("Graphic · 10 bands"), t("Parametric")),
         selected = if (parametric) 1 else 0,
         onSelect = { vm.setEqMode(if (it == 1) EqMode.PARAMETRIC else EqMode.GRAPHIC) },
         modifier = Modifier
@@ -362,12 +362,12 @@ private fun EqualizerTab(
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (s.enabled) s.activePresetName else "Bypassed",
+                if (s.enabled) t(s.activePresetName) else t("Bypassed"),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "Preamp ${formatDb(s.preampDb)}",
+                t("Preamp {0}", formatDb(s.preampDb)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -388,7 +388,7 @@ private fun EqualizerTab(
                     if (index >= 0) selectedBand = index
                 },
             )
-            Caption("Drag a point to shape the sound · tap empty space to add a band · double-tap a point to flatten it")
+            Caption(t("Drag a point to shape the sound · tap empty space to add a band · double-tap a point to flatten it"))
         } else {
             ResponseCurve(s.toDspParams(), spectrum = spectrum)
         }
@@ -403,19 +403,19 @@ private fun EqualizerTab(
             .padding(start = 20.dp, end = 8.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Presets", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(t("Presets"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         val deletable = if (parametric) selectedParametricUser?.let { PendingDelete.Parametric(it) } else selectedGraphicUser?.let { PendingDelete.Graphic(it) }
         if (deletable != null) {
             TextButton(onClick = { onDelete(deletable) }) {
                 Icon(Icons.Rounded.Delete, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
-                Text("Delete")
+                Text(t("Delete"))
             }
         }
         TextButton(onClick = onSave) {
             Icon(Icons.Rounded.Save, contentDescription = null)
             Spacer(Modifier.width(4.dp))
-            Text("Save")
+            Text(t("Save"))
         }
     }
     LazyRow(
@@ -461,8 +461,8 @@ private fun EqualizerTab(
         )
         Panel(Modifier.alpha(controlsAlpha)) {
             if (selected < 0) {
-                Text("No bands yet", style = MaterialTheme.typography.titleMedium)
-                Caption("Tap the graph where you want to change the sound, or use Add band.")
+                Text(t("No bands yet"), style = MaterialTheme.typography.titleMedium)
+                Caption(t("Tap the graph where you want to change the sound, or use Add band."))
             } else {
                 BandEditor(
                     index = selected,
@@ -482,11 +482,11 @@ private fun EqualizerTab(
 
     // Tone
     Panel(Modifier.alpha(controlsAlpha)) {
-        Text("Tone", style = MaterialTheme.typography.titleMedium)
-        LabeledSlider("Preamp", formatDb(s.preampDb), s.preampDb, -12f..12f, vm::setPreamp)
-        LabeledSlider("Bass boost (shelf 120 Hz)", formatDb(s.bassDb), s.bassDb, -12f..12f, vm::setBass)
-        LabeledSlider("Treble boost (shelf 6 kHz)", formatDb(s.trebleDb), s.trebleDb, -12f..12f, vm::setTreble)
-        Caption("Lower the preamp when boosting to keep headroom; a soft limiter prevents harsh clipping.")
+        Text(t("Tone"), style = MaterialTheme.typography.titleMedium)
+        LabeledSlider(t("Preamp"), formatDb(s.preampDb), s.preampDb, -12f..12f, vm::setPreamp)
+        LabeledSlider(t("Bass boost (shelf 120 Hz)"), formatDb(s.bassDb), s.bassDb, -12f..12f, vm::setBass)
+        LabeledSlider(t("Treble boost (shelf 6 kHz)"), formatDb(s.trebleDb), s.trebleDb, -12f..12f, vm::setTreble)
+        Caption(t("Lower the preamp when boosting to keep headroom; a soft limiter prevents harsh clipping."))
     }
 
     // Tempo & pitch
@@ -495,7 +495,7 @@ private fun EqualizerTab(
             Icon(Icons.Rounded.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Tempo & pitch", style = MaterialTheme.typography.titleMedium)
+                Text(t("Tempo & pitch"), style = MaterialTheme.typography.titleMedium)
                 Text(
                     String.format(Locale.US, "Speed %.2f× • Pitch %+.0f st", player.speed, 12 * kotlin.math.ln(player.pitch.toDouble()) / kotlin.math.ln(2.0)),
                     style = MaterialTheme.typography.bodySmall,
@@ -510,9 +510,9 @@ private fun EqualizerTab(
 @Composable
 private fun GraphicFaders(s: EqSettings, vm: EqualizerViewModel, modifier: Modifier = Modifier) {
     Panel(modifier) {
-        Text("10-band graphic EQ", style = MaterialTheme.typography.titleMedium)
+        Text(t("10-band graphic EQ"), style = MaterialTheme.typography.titleMedium)
         Text(
-            "Drag a fader • tap to set • double-tap for 0 dB",
+            t("Drag a fader • tap to set • double-tap for 0 dB"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -530,7 +530,7 @@ private fun GraphicFaders(s: EqSettings, vm: EqualizerViewModel, modifier: Modif
                         value = gain,
                         onValueChange = { vm.setBand(band, it) },
                         enabled = s.enabled,
-                        label = "${EqDesign.BAND_LABELS[band]} Hz",
+                        label = t("{0} Hz", EqDesign.BAND_LABELS[band]),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(220.dp),
@@ -550,24 +550,24 @@ private fun GraphicFaders(s: EqSettings, vm: EqualizerViewModel, modifier: Modif
 @Composable
 private fun StereoPanel(s: EqSettings, vm: EqualizerViewModel) {
     Panel(Modifier.alpha(if (s.enabled) 1f else 0.45f)) {
-        Text("Stereo", style = MaterialTheme.typography.titleMedium)
+        Text(t("Stereo"), style = MaterialTheme.typography.titleMedium)
         val balanceLabel = when {
-            abs(s.balance) < 0.01f -> "Centre"
+            abs(s.balance) < 0.01f -> t("Centre")
             s.balance < 0 -> "L ${(-s.balance * 100).roundToInt()}%"
             else -> "R ${(s.balance * 100).roundToInt()}%"
         }
-        LabeledSlider("Balance", balanceLabel, s.balance, -1f..1f, vm::setBalance)
+        LabeledSlider(t("Balance"), balanceLabel, s.balance, -1f..1f, vm::setBalance)
         val widthLabel = when {
-            s.mono -> "Mono"
-            abs(s.stereoWidth - 1f) < 0.01f -> "Normal"
+            s.mono -> t("Mono")
+            abs(s.stereoWidth - 1f) < 0.01f -> t("Normal")
             else -> "${(s.stereoWidth * 100).roundToInt()}%"
         }
-        LabeledSlider("Stereo width", widthLabel, s.stereoWidth, 0f..2f, vm::setWidth, enabled = !s.mono)
+        LabeledSlider(t("Stereo width"), widthLabel, s.stereoWidth, 0f..2f, vm::setWidth, enabled = !s.mono)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("Mono mix", style = MaterialTheme.typography.bodyLarge)
+                Text(t("Mono mix"), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "Sum left and right — useful with one earbud",
+                    t("Sum left and right — useful with one earbud"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -90,17 +91,17 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
     }
 
     PlayerSheet(onDismiss) {
-        Text("Sleep timer", style = MaterialTheme.typography.titleLarge)
+        Text(t("Sleep timer"), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
         if (timer != null) {
             Text(
-                "Pausing in ${formatDuration(remaining)}" + if (timer?.finishCurrentTrack == true) " (after the current track)" else "",
+                t("Pausing in {0}", formatDuration(remaining)) + if (timer?.finishCurrentTrack == true) t(" (after the current track)") else "",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
         } else {
             Text(
-                "Playback fades out and pauses when the timer ends.",
+                t("Playback fades out and pauses when the timer ends."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -114,15 +115,15 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
                         container.sleepTimer.start(minutes, finishTrack)
                         onDismiss()
                     },
-                    label = { Text("$minutes min") },
+                    label = { Text(t("{0} min", minutes)) },
                 )
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("Custom: ${custom.roundToInt()} min", style = MaterialTheme.typography.labelLarge)
+        Text(t("Custom: {0} min", custom.roundToInt()), style = MaterialTheme.typography.labelLarge)
         Slider(value = custom, onValueChange = { custom = it }, valueRange = 1f..180f)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Finish the current track first", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(t("Finish the current track first"), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Switch(checked = finishTrack, onCheckedChange = { finishTrack = it })
         }
         Spacer(Modifier.height(16.dp))
@@ -130,12 +131,12 @@ fun SleepTimerSheet(onDismiss: () -> Unit) {
             Button(onClick = {
                 container.sleepTimer.start(custom.roundToInt(), finishTrack)
                 onDismiss()
-            }) { Text("Start ${custom.roundToInt()} min") }
+            }) { Text(t("Start {0} min", custom.roundToInt())) }
             if (timer != null) {
                 OutlinedButton(onClick = {
                     container.sleepTimer.cancel()
                     onDismiss()
-                }) { Text("Turn off timer") }
+                }) { Text(t("Turn off timer")) }
             }
         }
     }
@@ -152,9 +153,9 @@ fun SpeedPitchSheet(speed: Float, pitch: Float, onDismiss: () -> Unit) {
     var semitones by remember { mutableFloatStateOf(pitchToSemitones(pitch)) }
 
     PlayerSheet(onDismiss) {
-        Text("Tempo & pitch", style = MaterialTheme.typography.titleLarge)
+        Text(t("Tempo & pitch"), style = MaterialTheme.typography.titleLarge)
         Text(
-            "Time-stretching keeps pitch when you change speed; pitch shifts without changing speed.",
+            t("Time-stretching keeps pitch when you change speed; pitch shifts without changing speed."),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -180,7 +181,7 @@ fun SpeedPitchSheet(speed: Float, pitch: Float, onDismiss: () -> Unit) {
         }
         Spacer(Modifier.height(20.dp))
         val st = semitones.roundToInt()
-        Text("Pitch  ${if (st > 0) "+$st" else "$st"} semitones", style = MaterialTheme.typography.labelLarge)
+        Text(t("Pitch  {0} semitones", if (st > 0) "+$st" else "$st"), style = MaterialTheme.typography.labelLarge)
         Slider(
             value = semitones,
             onValueChange = { semitones = it.roundToInt().toFloat() },
@@ -194,7 +195,7 @@ fun SpeedPitchSheet(speed: Float, pitch: Float, onDismiss: () -> Unit) {
             semitones = 0f
             player.setSpeed(1f)
             player.setPitch(1f)
-        }) { Text("Reset to normal") }
+        }) { Text(t("Reset to normal")) }
     }
 }
 
@@ -205,40 +206,40 @@ fun AudioInfoSheet(songId: Long, info: AudioPathInfo, device: OutputDevice?, onD
     LaunchedEffect(songId) { song = container.library.songsByIds(listOf(songId)).firstOrNull() }
 
     PlayerSheet(onDismiss) {
-        Text("Audio information", style = MaterialTheme.typography.titleLarge)
+        Text(t("Audio information"), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
 
-        InfoSection("File")
+        InfoSection(t("File"))
         song?.let { s ->
-            InfoLine("Format", s.formatLabel)
-            InfoLine("Size", String.format(Locale.US, "%.1f MB", s.sizeBytes / 1_048_576f))
-            s.bitrate?.let { InfoLine("Bitrate (tagged)", formatBitrate(it)) }
-            InfoLine("Location", s.path)
+            InfoLine(t("Format"), s.formatLabel)
+            InfoLine(t("Size"), String.format(Locale.US, "%.1f MB", s.sizeBytes / 1_048_576f))
+            s.bitrate?.let { InfoLine(t("Bitrate (tagged)"), formatBitrate(it)) }
+            InfoLine(t("Location"), s.path)
         }
 
-        InfoSection("Decoded stream")
-        InfoLine("Codec", mimeToCodec(info.sourceMime) ?: "—")
-        InfoLine("Sample rate", if (info.sourceSampleRate > 0) formatSampleRate(info.sourceSampleRate) else "—")
-        InfoLine("Bit depth", info.sourceBitDepth?.let { "$it-bit" } ?: "Not reported by the decoder")
-        InfoLine("Channels", when (info.sourceChannels) { 0 -> "—"; 1 -> "Mono"; 2 -> "Stereo"; else -> "${info.sourceChannels} channels" })
-        info.sourceBitrate?.let { InfoLine("Bitrate", formatBitrate(it)) }
+        InfoSection(t("Decoded stream"))
+        InfoLine(t("Codec"), mimeToCodec(info.sourceMime) ?: "—")
+        InfoLine(t("Sample rate"), if (info.sourceSampleRate > 0) formatSampleRate(info.sourceSampleRate) else "—")
+        InfoLine(t("Bit depth"), info.sourceBitDepth?.let { "$it-bit" } ?: t("Not reported by the decoder"))
+        InfoLine(t("Channels"), when (info.sourceChannels) { 0 -> "—"; 1 -> t("Mono"); 2 -> t("Stereo"); else -> t("{0} channels", info.sourceChannels) })
+        info.sourceBitrate?.let { InfoLine(t("Bitrate"), formatBitrate(it)) }
 
-        InfoSection("Processing & output")
-        InfoLine("DSP", if (info.dspActive) "Active (EQ / effects)" else "Bypassed (no changes to the signal)")
+        InfoSection(t("Processing & output"))
+        InfoLine("DSP", if (info.dspActive) t("Active (EQ / effects)") else t("Bypassed (no changes to the signal)"))
+        info.replayGainDb?.let { InfoLine(t("ReplayGain"), "%+.1f dB".format(java.util.Locale.ROOT, it)) }
         InfoLine(
-            "PCM to Android",
+            t("PCM to Android"),
             if (info.outputSampleRate > 0) "${info.outputEncoding ?: "PCM"}, ${formatSampleRate(info.outputSampleRate)}" else "—",
         )
         InfoLine(
-            "Output device",
+            t("Output device"),
             device?.let { d ->
-                d.name + (d.maxSampleRate?.let { " (up to ${formatSampleRate(it)})" } ?: "") + if (d.confirmedRoute) "" else " — best guess"
-            } ?: "Unknown",
+                d.name + (d.maxSampleRate?.let { t(" (up to {0})", formatSampleRate(it)) } ?: "") + if (d.confirmedRoute) "" else t(" — best guess")
+            } ?: t("Unknown"),
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "Android's audio mixer may resample to the device's native rate. This version does not use " +
-                "bit-perfect or exclusive USB output, so it never labels playback as bit-perfect.",
+            t("Android's audio mixer may resample to the device's native rate. This version does not use bit-perfect or exclusive USB output, so it never labels playback as bit-perfect."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -248,15 +249,15 @@ fun AudioInfoSheet(songId: Long, info: AudioPathInfo, device: OutputDevice?, onD
 @Composable
 fun OutputSheet(device: OutputDevice?, onOpenSwitcher: () -> Unit, onDismiss: () -> Unit) {
     PlayerSheet(onDismiss) {
-        Text("Audio output", style = MaterialTheme.typography.titleLarge)
+        Text(t("Audio output"), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(12.dp))
-        InfoLine("Playing on", device?.name ?: "Unknown")
+        InfoLine(t("Playing on"), device?.name ?: t("Unknown"))
         device?.let {
-            InfoLine("Type", it.kind)
-            it.maxSampleRate?.let { rate -> InfoLine("Max sample rate", formatSampleRate(rate)) }
+            InfoLine(t("Type"), t(it.kind))
+            it.maxSampleRate?.let { rate -> InfoLine(t("Max sample rate"), formatSampleRate(rate)) }
             if (!it.confirmedRoute) {
                 Text(
-                    "Android versions before 13 don't report the active route; this is the most likely device.",
+                    t("Android versions before 13 don't report the active route; this is the most likely device."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
@@ -267,7 +268,7 @@ fun OutputSheet(device: OutputDevice?, onOpenSwitcher: () -> Unit, onDismiss: ()
         Button(onClick = {
             onOpenSwitcher()
             onDismiss()
-        }) { Text("Choose output device") }
+        }) { Text(t("Choose output device")) }
     }
 }
 

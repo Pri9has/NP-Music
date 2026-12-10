@@ -1,5 +1,6 @@
 package com.resono.player.ui.components
 
+import com.resono.player.i18n.t
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -226,7 +227,7 @@ private fun AlphabetRail(
 
     BoxWithConstraints(
         modifier
-            .semantics { contentDescription = "Alphabet index" }
+            .semantics { contentDescription = t("Alphabet index") }
             .pointerInput(alphabet) {
                 val pad = RAIL_PADDING.toPx()
                 fun entryAt(y: Float) = FastScrollMath.entryAt(y - pad, size.height - 2 * pad, count)
@@ -322,7 +323,7 @@ private fun FastScrollBar(
     )
     Canvas(
         modifier
-            .semantics { contentDescription = "Fast scroll" }
+            .semantics { contentDescription = t("Fast scroll") }
             .pointerInput(state) {
                 val pad = BAR_PADDING.toPx()
                 val thumb = THUMB_HEIGHT.toPx()

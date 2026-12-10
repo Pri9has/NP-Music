@@ -1,5 +1,6 @@
 package com.resono.player.ui.playlists
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -96,11 +97,11 @@ fun AddSongsScreen(playlistId: Long, onBack: () -> Unit) {
             .imePadding(),
     ) {
         Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("Back")) }
             Column(Modifier.weight(1f)) {
-                Text("Add songs", style = MaterialTheme.typography.titleLarge)
+                Text(t("Add songs"), style = MaterialTheme.typography.titleLarge)
                 name?.let {
-                    Text("to $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t("to {0}", it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             TextButton(
@@ -108,7 +109,7 @@ fun AddSongsScreen(playlistId: Long, onBack: () -> Unit) {
                     if (allSelected) selectable.forEach { selected.remove(it.id) } else selectable.forEach { selected[it.id] = Unit }
                 },
                 enabled = selectable.isNotEmpty(),
-            ) { Text(if (allSelected) "Clear" else "Select all") }
+            ) { Text(if (allSelected) t("Clear") else t("Select all")) }
         }
         OutlinedTextField(
             value = query,
@@ -116,10 +117,10 @@ fun AddSongsScreen(playlistId: Long, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp),
-            placeholder = { Text("Search songs, artists, albums") },
+            placeholder = { Text(t("Search songs, artists, albums")) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = "Clear search") }
+                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = t("Clear search")) }
             },
             singleLine = true,
             shape = RoundedCornerShape(16.dp),
@@ -130,8 +131,8 @@ fun AddSongsScreen(playlistId: Long, onBack: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 songs == null -> Unit
-                all.isEmpty() -> EmptyState(Icons.Rounded.LibraryMusic, "No songs yet", "Music on this device appears here automatically.")
-                filtered.isEmpty() -> EmptyState(Icons.Rounded.Search, "No matches", "Try another word.")
+                all.isEmpty() -> EmptyState(Icons.Rounded.LibraryMusic, t("No songs yet"), t("Music on this device appears here automatically."))
+                filtered.isEmpty() -> EmptyState(Icons.Rounded.Search, t("No matches"), t("Try another word."))
                 else -> IndexedSongList(
                     state = listState,
                     alphabet = alphabet,
@@ -158,7 +159,7 @@ fun AddSongsScreen(playlistId: Long, onBack: () -> Unit) {
             onClick = {
                 // Library order, skipping anything that meanwhile got into the playlist.
                 val ids = all.filter { selected.containsKey(it.id) }.map { it.id }
-                val playlistName = name ?: "the playlist"
+                val playlistName = name ?: t("the playlist")
                 container.appScope.launch {
                     val result = container.playlists.addSongs(playlistId, ids)
                     container.events.show(addedMessage(result.added, result.skipped, playlistName))
@@ -170,15 +171,15 @@ fun AddSongsScreen(playlistId: Long, onBack: () -> Unit) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
                 .height(50.dp),
-        ) { Text(if (count == 0) "Select songs to add" else "Add ${pluralSongs(count)}") }
+        ) { Text(if (count == 0) t("Select songs to add") else t("Add {0}", pluralSongs(count))) }
     }
 }
 
 /** "Added 3 songs to Road trip", noting any that were already there. */
 fun addedMessage(added: Int, skipped: Int, playlistName: String): String = when {
-    added == 0 && skipped > 0 -> if (skipped == 1) "Already in $playlistName" else "All ${pluralSongs(skipped)} are already in $playlistName"
-    skipped == 0 -> "Added ${pluralSongs(added)} to $playlistName"
-    else -> "Added ${pluralSongs(added)} to $playlistName (${pluralSongs(skipped)} already there)"
+    added == 0 && skipped > 0 -> if (skipped == 1) t("Already in {0}", playlistName) else t("All {0} are already in {1}", pluralSongs(skipped), playlistName)
+    skipped == 0 -> t("Added {0} to {1}", pluralSongs(added), playlistName)
+    else -> t("Added {0} to {1} ({2} already there)", pluralSongs(added), playlistName, pluralSongs(skipped))
 }
 
 @Composable
@@ -197,7 +198,7 @@ private fun PickRow(song: Song, added: Boolean, checked: Boolean, onToggle: () -
         Column(Modifier.weight(1f)) {
             Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (added) "In this playlist" else "${song.artist} • ${formatDuration(song.durationMs)}",
+                if (added) t("In this playlist") else "${song.artist} • ${formatDuration(song.durationMs)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (added) scheme.primary else scheme.onSurfaceVariant,
                 maxLines = 1,
@@ -206,7 +207,7 @@ private fun PickRow(song: Song, added: Boolean, checked: Boolean, onToggle: () -
         }
         if (added) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = "Already in playlist", tint = scheme.primary)
+                Icon(Icons.Rounded.CheckCircle, contentDescription = t("Already in playlist"), tint = scheme.primary)
             }
         } else {
             Checkbox(checked = checked, onCheckedChange = { onToggle() })

@@ -2,6 +2,7 @@ package com.resono.player.playback.formats
 
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.Metadata
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -17,13 +18,22 @@ import com.resono.player.audio.formats.id3v2Size
  * file, while some built-in extractors scan for sync patterns and could misread DSD data.
  */
 @UnstableApi
-class ResonoExtractorsFactory(private val defaults: DefaultExtractorsFactory) : ExtractorsFactory {
-    override fun createExtractors(): Array<Extractor> = ours() + defaults.createExtractors()
+class ResonoExtractorsFactory(
+    private val defaults: DefaultExtractorsFactory,
+    /** Reads the tags our formats keep outside the audio stream (ReplayGain), for a file. */
+    private val tagReader: ((Uri) -> Metadata?)? = null,
+) : ExtractorsFactory {
+    override fun createExtractors(): Array<Extractor> = ours(null) + defaults.createExtractors()
 
     override fun createExtractors(uri: Uri, responseHeaders: Map<String, List<String>>): Array<Extractor> =
-        ours() + defaults.createExtractors(uri, responseHeaders)
+        ours(uri) + defaults.createExtractors(uri, responseHeaders)
 
-    private fun ours(): Array<Extractor> = arrayOf(ApeExtractor(), WavPackExtractor(), DsdExtractor(), AiffExtractor())
+    private fun ours(uri: Uri?): Array<Extractor> {
+        val reader = tagReader
+        val metadata: () -> Metadata? =
+            if (uri == null || reader == null) ({ null }) else ({ runCatching { reader(uri) }.getOrNull() })
+        return arrayOf(ApeExtractor(metadata), WavPackExtractor(metadata), DsdExtractor(metadata), AiffExtractor(metadata))
+    }
 }
 
 /** Peeks up to [length] bytes from the current peek position (fewer at the end of the input). */

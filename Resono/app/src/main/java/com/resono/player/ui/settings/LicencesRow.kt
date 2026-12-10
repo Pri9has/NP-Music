@@ -1,5 +1,6 @@
 package com.resono.player.ui.settings
 
+import com.resono.player.i18n.t
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
@@ -50,30 +51,30 @@ private val notices = listOf(
 internal fun LicencesRow() {
     var open by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
-    NavRow(Icons.Rounded.Description, "Open-source licences", "FFmpeg, AndroidX Media3 and more") { open = true }
+    NavRow(Icons.Rounded.Description, t("Open-source licences"), t("FFmpeg, AndroidX Media3 and more")) { open = true }
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },
-        title = { Text("Open-source licences") },
+        title = { Text(t("Open-source licences")) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 notices.forEach { notice ->
                     Text(notice.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(notice.use, style = MaterialTheme.typography.bodySmall)
-                    Text(notice.licence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { runCatching { uriHandler.openUri(notice.link) } }) { Text("Source and licence") }
+                    Text(t(notice.use), style = MaterialTheme.typography.bodySmall)
+                    Text(t(notice.licence), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { runCatching { uriHandler.openUri(notice.link) } }) { Text(t("Source and licence")) }
                     Spacer(Modifier.height(4.dp))
                 }
                 Text(
-                    "The full list, and how FFmpeg is built, is in THIRD_PARTY_NOTICES.md in the N Music repository.",
+                    t("The full list, and how FFmpeg is built, is in THIRD_PARTY_NOTICES.md in the N Music repository."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(onClick = { runCatching { uriHandler.openUri("https://github.com/Pri9has/NP-Music/blob/main/THIRD_PARTY_NOTICES.md") } }) {
-                    Text("Open THIRD_PARTY_NOTICES.md")
+                    Text(t("Open THIRD_PARTY_NOTICES.md"))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(t("Close")) } },
     )
 }

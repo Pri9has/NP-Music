@@ -21,7 +21,10 @@ import com.resono.player.audio.formats.FormatException
  * 4-byte boundary, so the tail of the previous frame is kept rather than seeking back.
  */
 @UnstableApi
-class ApeExtractor : Extractor {
+class ApeExtractor(
+    /** Tags to pass on with the format (ReplayGain); read lazily, on the loading thread. */
+    private val metadata: () -> androidx.media3.common.Metadata? = { null },
+) : Extractor {
     private lateinit var track: TrackOutput
     private lateinit var output: ExtractorOutput
     private var info: ApeInfo? = null
@@ -103,6 +106,7 @@ class ApeExtractor : Extractor {
                 .setChannelCount(parsed.channels)
                 .setInitializationData(listOf(parsed.extraData, byteArrayOf(parsed.bitsPerSample.toByte())))
                 .setAverageBitrate(if (fileLength > 0) (fileLength * 8_000_000L / parsed.durationUs.coerceAtLeast(1)).toInt() else Format.NO_VALUE)
+                .setMetadata(metadata())
                 .build(),
         )
         output.seekMap(object : SeekMap {

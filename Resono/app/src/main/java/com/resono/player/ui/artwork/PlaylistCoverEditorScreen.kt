@@ -1,5 +1,6 @@
 package com.resono.player.ui.artwork
 
+import com.resono.player.i18n.t
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -82,7 +83,7 @@ fun PlaylistCoverEditorScreen(playlistId: Long, sourceKind: String, songId: Long
                 initialEdit = null
                 sourceVersion++
             } catch (e: Exception) {
-                container.events.show(e.message ?: "That image couldn't be opened")
+                container.events.show(e.message ?: t("That image couldn't be opened"))
             } finally {
                 loading = false
             }
@@ -105,14 +106,14 @@ fun PlaylistCoverEditorScreen(playlistId: Long, sourceKind: String, songId: Long
         defaultAspect = AspectPreset.SQUARE,
         saving = saving,
         confirmAlwaysEnabled = newSource,
-        emptyMessage = "Choose a picture for this playlist's cover.",
+        emptyMessage = t("Choose a picture for this playlist's cover."),
         previews = listOf(
-            CropPreviewSlot("Playlist", 96.dp, 14.dp),
-            CropPreviewSlot("Lists", 52.dp, 12.dp),
+            CropPreviewSlot(t("Playlist"), 96.dp, 14.dp),
+            CropPreviewSlot(t("Lists"), 52.dp, 12.dp),
         ),
         menu = buildList {
-            add(CropMenuAction("Choose from gallery", Icons.Rounded.PhotoLibrary) { pick() })
-            if (hasCover) add(CropMenuAction("Remove cover", Icons.Rounded.Delete) { confirmRemove = true })
+            add(CropMenuAction(t("Choose from gallery"), Icons.Rounded.PhotoLibrary) { pick() })
+            if (hasCover) add(CropMenuAction(t("Remove cover"), Icons.Rounded.Delete) { confirmRemove = true })
         },
         onPickImage = { pick() },
         onCancel = { changed -> if (changed || (newSource && source != null)) confirmDiscard = true else onBack() },
@@ -123,11 +124,11 @@ fun PlaylistCoverEditorScreen(playlistId: Long, sourceKind: String, songId: Long
                 scope.launch {
                     try {
                         covers.save(playlistId, bitmap, edit, newSource = newSource)
-                        container.events.show("Playlist cover saved")
+                        container.events.show(t("Playlist cover saved"))
                         onBack()
                     } catch (e: Exception) {
                         saving = false
-                        container.events.show(e.message ?: "Couldn't save the cover")
+                        container.events.show(e.message ?: t("Couldn't save the cover"))
                     }
                 }
             }
@@ -136,15 +137,15 @@ fun PlaylistCoverEditorScreen(playlistId: Long, sourceKind: String, songId: Long
 
     if (confirmRemove) {
         ConfirmDialog(
-            title = "Remove playlist cover?",
-            message = "The playlist shows its default artwork again.",
-            confirmLabel = "Remove",
+            title = t("Remove playlist cover?"),
+            message = t("The playlist shows its default artwork again."),
+            confirmLabel = t("Remove"),
             onDismiss = { confirmRemove = false },
             onConfirm = {
                 confirmRemove = false
                 scope.launch {
                     covers.remove(playlistId)
-                    container.events.show("Playlist cover removed")
+                    container.events.show(t("Playlist cover removed"))
                     onBack()
                 }
             },
@@ -152,9 +153,9 @@ fun PlaylistCoverEditorScreen(playlistId: Long, sourceKind: String, songId: Long
     }
     if (confirmDiscard) {
         ConfirmDialog(
-            title = "Discard changes?",
-            message = "The new cover hasn't been saved. The playlist keeps its current cover.",
-            confirmLabel = "Discard",
+            title = t("Discard changes?"),
+            message = t("The new cover hasn't been saved. The playlist keeps its current cover."),
+            confirmLabel = t("Discard"),
             onDismiss = { confirmDiscard = false },
             onConfirm = {
                 confirmDiscard = false
