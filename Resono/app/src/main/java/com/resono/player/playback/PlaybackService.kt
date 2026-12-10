@@ -77,6 +77,9 @@ class PlaybackService : MediaSessionService() {
     private lateinit var sessionPlayer: LyricsSessionPlayer
     private lateinit var dsp: DspAudioProcessor
     private lateinit var replayGain: ReplayGainController
+    private lateinit var transition: TransitionAudioProcessor
+    @Volatile private var crossfadeSeconds = 0
+    private var crossfadeKeepAlbums = true
     private lateinit var container: AppContainer
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -103,7 +106,8 @@ class PlaybackService : MediaSessionService() {
             clock = container.audioClock,
             meters = container.dspMeters,
         )
-        replayGain = ReplayGainController(dsp, audioInfo)
+        transition = TransitionAudioProcessor(container.audioClock)
+        replayGain = ReplayGainController(transition, audioInfo)
 
         // Audio-only renderers whose sink runs our DSP before Android's mixer. Android's own
         // decoders come first; FFmpeg (built in CI, see ffmpeg/build_ffmpeg.sh) decodes what
@@ -111,10 +115,11 @@ class PlaybackService : MediaSessionService() {
         val renderersFactory = RenderersFactory { handler, _, audioListener, _, _ ->
             val sink = ClockedAudioSink(
                 DefaultAudioSink.Builder(this)
-                    .setAudioProcessors(arrayOf<androidx.media3.common.audio.AudioProcessor>(dsp))
+                    .setAudioProcessors(arrayOf<androidx.media3.common.audio.AudioProcessor>(transition, dsp))
                     .build(),
                 container.audioClock,
                 onStream = replayGain::onStream,
+                onFlush = transition::discard,
             )
             arrayOf<Renderer>(
                 MediaCodecAudioRenderer(this, MediaCodecSelector.DEFAULT, handler, audioListener, sink),
@@ -155,6 +160,7 @@ class PlaybackService : MediaSessionService() {
         observeEffects()
         observeSettings()
         observeReplayGain()
+        observeCrossfade()
         observeNotificationButtons()
         observeSleepTimer()
         observeLockScreenLyrics()
@@ -173,6 +179,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        crossfadeRetry.removeCallbacksAndMessages(null)
         saveStateNow()
         publishWidgetState(stopping = true)
         mediaSession?.run {
@@ -217,6 +224,59 @@ class PlaybackService : MediaSessionService() {
             .distinctUntilChanged()
             .collect { (mode, preamp, noClip) -> replayGain.setSettings(mode, preamp, noClip) }
     }
+
+    private fun observeCrossfade() = serviceScope.launch {
+        container.settings.settings
+            .map { it.crossfadeSeconds to it.crossfadeKeepAlbums }
+            .distinctUntilChanged()
+            .collect { (seconds, keepAlbums) ->
+                crossfadeSeconds = seconds
+                crossfadeKeepAlbums = keepAlbums
+                updateCrossfade()
+            }
+    }
+
+    /**
+     * Tells the transition stage where the current song's fade-out starts, when the song
+     * should crossfade into the next one: crossfade on, a next song to go to (not repeating
+     * this one), the song long enough, and not the next track of the same album (unless the
+     * user wants albums crossfaded too).
+     */
+    private fun updateCrossfade() {
+        val p = player
+        val seconds = crossfadeSeconds
+        val durationMs = p.duration
+        val nextIndex = p.nextMediaItemIndex
+        val current = p.currentMediaItem
+        val skip = seconds <= 0 ||
+            current == null ||
+            durationMs == C.TIME_UNSET ||
+            p.repeatMode == Player.REPEAT_MODE_ONE ||
+            nextIndex == C.INDEX_UNSET ||
+            durationMs * 1000 < com.resono.player.audio.dsp.Crossfade.minSongUs(seconds) ||
+            (crossfadeKeepAlbums && !p.shuffleModeEnabled &&
+                ReplayGainController.sameAlbum(current.mediaMetadata, p.getMediaItemAt(nextIndex).mediaMetadata))
+        if (skip) {
+            transition.setCrossfade(C.TIME_UNSET, 0)
+            return
+        }
+        val speed = p.playbackParameters.speed
+        val renderNow = if (p.isPlaying) {
+            container.audioClock.estimatePlayingUs(System.nanoTime(), speed)
+        } else {
+            container.audioClock.positionUs
+        }
+        if (renderNow == com.resono.player.audio.dsp.AudioClock.UNSET) {
+            // The sink hasn't reported a position yet; try again shortly.
+            crossfadeRetry.removeCallbacksAndMessages(null)
+            crossfadeRetry.postDelayed({ updateCrossfade() }, 500)
+            return
+        }
+        val start = com.resono.player.audio.dsp.Crossfade.fadeStartUs(renderNow, p.currentPosition * 1000, durationMs * 1000, seconds)
+        transition.setCrossfade(start, seconds)
+    }
+
+    private val crossfadeRetry = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** Smart ReplayGain uses album gain while the queue plays an album in order. */
     private fun updateReplayGainContext() {
@@ -354,6 +414,14 @@ class PlaybackService : MediaSessionService() {
             }
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
                 updateReplayGainContext()
+            }
+            if (events.containsAny(
+                    Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
+                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                )
+            ) {
+                updateCrossfade()
             }
             if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 lyricsWake.tryEmit(Unit)

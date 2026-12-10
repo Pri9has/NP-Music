@@ -130,6 +130,10 @@ data class AppSettings(
     val replayGainPreampDb: Float = 0f,
     /** Never raise a song past its stored peak, so ReplayGain can't make it clip. */
     val replayGainNoClip: Boolean = true,
+    /** Seconds the end of a song overlaps the next one; 0 = off. */
+    val crossfadeSeconds: Int = 0,
+    /** No crossfade between songs of the same album playing in order (they stay gapless). */
+    val crossfadeKeepAlbums: Boolean = true,
     val notificationButtons: Set<NotificationButton> = setOf(NotificationButton.FAVOURITE),
     /** Photo theme: how much the photo is darkened (0..0.85) and blurred (0..1). */
     val photoDim: Float = 0.45f,

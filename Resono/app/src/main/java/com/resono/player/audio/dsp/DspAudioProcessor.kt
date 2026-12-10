@@ -14,7 +14,7 @@ import kotlin.math.tanh
 
 /**
  * Real-time DSP inserted into ExoPlayer's audio sink. The chain, in order:
- * ReplayGain and preamp → equalizer (10-band graphic or up to 8 parametric bands) and bass/treble
+ * preamp → equalizer (10-band graphic or up to 8 parametric bands) and bass/treble
  * shelves → compressor → reverb → stereo width (mid/side) / mono mix → balance →
  * soft limiter. Runs on the playback thread on 16-bit or float PCM, independent of the
  * device's built-in effects, so it behaves the same on every phone.
@@ -60,21 +60,9 @@ class DspAudioProcessor(
     private val compressor = Compressor()
     private val reverb = Reverb()
 
-    /** ReplayGain for the stream being processed, as a linear factor (1.0 = unchanged). */
-    @Volatile
-    private var replayGain = 1.0
-
     /** Thread-safe: may be called from any thread. */
     fun setParams(params: DspParams) {
         pending = params
-    }
-
-    /**
-     * Thread-safe. The ReplayGain, in dB, for the audio queued from now on (0 = unchanged).
-     * It applies whether or not the effects are switched on, and is ramped over one buffer.
-     */
-    fun setReplayGain(db: Float) {
-        replayGain = if (abs(db) < 0.01f) 1.0 else dbToGain(db)
     }
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
@@ -128,10 +116,7 @@ class DspAudioProcessor(
         val compress = compressor.isActive
         // Reverb is for mono and stereo; multichannel audio passes it by.
         val addReverb = reverb.isActive && ch <= 2
-        val gain = targetPreamp * replayGain
-        val unity = gain == 1.0 && currentPreamp == 1.0
-        if ((bypass && unity && !compress && !addReverb) || frames == 0 || coeffs.isEmpty()) {
-            if (frames > 0 && coeffs.isNotEmpty()) currentPreamp = gain
+        if ((bypass && !compress && !addReverb) || frames == 0 || coeffs.isEmpty()) {
             reverb.settle()
             if (tap != null) tapUnprocessed(tap, inputBuffer, frames, ch, isFloat, bytesPerFrame)
             out.put(inputBuffer)
@@ -141,7 +126,7 @@ class DspAudioProcessor(
         val tapChannels = min(ch, 2)
         compressor.resetMeters()
 
-        val preStep = (gain - currentPreamp) / frames
+        val preStep = (targetPreamp - currentPreamp) / frames
         val leftStep = (targetLeft - currentLeft) / frames
         val rightStep = (targetRight - currentRight) / frames
         val x = frame
@@ -206,7 +191,7 @@ class DspAudioProcessor(
             tap?.feed(mono / tapChannels)
         }
 
-        currentPreamp = gain
+        currentPreamp = targetPreamp
         currentLeft = targetLeft
         currentRight = targetRight
         // Flush denormals so silent passages do not slow the filters down.
@@ -292,7 +277,7 @@ class DspAudioProcessor(
 
         bypass = p.isNeutral
         if (bypass) {
-            currentPreamp = replayGain
+            currentPreamp = 1.0
             currentLeft = 1.0
             currentRight = 1.0
             state.fill(0.0)

@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.StarRate
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -428,6 +429,71 @@ internal fun ReplayGainRows(settings: AppSettings) {
             }
             Text(
                 t("Songs without ReplayGain tags play at their own volume. Tools like foobar2000 or MusicBrainz Picard can add the tags."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 58.dp, end = 20.dp, bottom = 8.dp),
+            )
+        }
+    }
+}
+
+// endregion
+
+// region Crossfade
+
+@Composable
+internal fun CrossfadeRows(settings: AppSettings) {
+    val container = LocalContext.current.appContainer
+    val scope = container.appScope
+    var seconds by remember(settings.crossfadeSeconds) { mutableFloatStateOf(settings.crossfadeSeconds.toFloat()) }
+    Column(Modifier.padding(top = 8.dp)) {
+        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.SwapHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t("Crossfade"), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    t("The end of a song fades into the start of the next one"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Column(Modifier.padding(start = 58.dp, end = 20.dp)) {
+            val value = seconds.roundToInt()
+            LabeledSlider(
+                t("Overlap"),
+                if (value == 0) t("Off") else t("{0} s", value),
+                seconds,
+                0f..12f,
+                steps = 11,
+                onChange = { seconds = it.roundToInt().toFloat() },
+                onDone = { scope.launch { container.settings.setCrossfadeSeconds(seconds.roundToInt()) } },
+            )
+        }
+        if (settings.crossfadeSeconds > 0) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = settings.crossfadeKeepAlbums, role = Role.Switch) { on ->
+                        scope.launch { container.settings.setCrossfadeKeepAlbums(on) }
+                    }
+                    .padding(start = 58.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(t("Keep albums gapless"), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        t("No crossfade between tracks of an album playing in order, so live albums and DJ mixes flow as recorded"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = settings.crossfadeKeepAlbums, onCheckedChange = null)
+            }
+            Text(
+                t("Crossfade happens when a song ends by itself. Skipping to the next song changes right away."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 58.dp, end = 20.dp, bottom = 8.dp),

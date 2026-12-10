@@ -20,6 +20,8 @@ class ClockedAudioSink(
     sink: AudioSink,
     private val clock: AudioClock,
     private val onStream: (Format) -> Unit = {},
+    /** Called when the sink is flushed for a seek, before it forgets what was queued. */
+    private val onFlush: () -> Unit = {},
 ) : ForwardingAudioSink(sink) {
 
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
@@ -43,6 +45,7 @@ class ClockedAudioSink(
 
     override fun flush() {
         clock.positionUs = AudioClock.UNSET
+        onFlush()
         super.flush()
     }
 }
