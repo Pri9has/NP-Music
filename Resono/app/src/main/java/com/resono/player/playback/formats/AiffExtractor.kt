@@ -18,7 +18,10 @@ import com.resono.player.audio.formats.FormatException
 
 /** AIFF and AIFF-C: plain PCM, passed to the player in 0.1 s pieces with exact seeking. */
 @UnstableApi
-class AiffExtractor : Extractor {
+class AiffExtractor(
+    /** Tags to pass on with the format (ReplayGain); read lazily, on the loading thread. */
+    private val metadata: () -> androidx.media3.common.Metadata? = { null },
+) : Extractor {
     private lateinit var track: TrackOutput
     private lateinit var output: ExtractorOutput
     private var info: AiffInfo? = null
@@ -81,6 +84,7 @@ class AiffExtractor : Extractor {
                 .setSampleRate(parsed.sampleRate)
                 .setChannelCount(parsed.channels)
                 .setAverageBitrate(parsed.sampleRate * parsed.bytesPerFrame * 8)
+                .setMetadata(metadata())
                 .build(),
         )
         output.seekMap(object : SeekMap {

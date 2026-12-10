@@ -3,6 +3,32 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.7.0] · 2026-12-10
+
+### Added
+- **ReplayGain** (Settings → Now Playing): songs and albums play at an even loudness.
+  - Track, Album, or Smart (album gain while an album plays in order, track gain otherwise).
+  - A pre-amp from −6 to +6 dB, and Prevent clipping, which never turns a song past its peak.
+  - Reads the tags in MP3, FLAC, Ogg, Opus, M4A/ALAC, APE, WavPack, DSD and AIFF files.
+- **Your photo as the theme**: pick a picture from your gallery. The app shows it behind
+  everything, takes its accent colour from it, and lets you darken and blur it.
+- **Five new themes** (Forest, Crimson, Graphite, Mocha, Sand) and **seven new accent
+  colours** (Gold, Teal, Indigo, Peach, Crimson, Lavender, Emerald).
+- **বাংলা and हिन्दी**: choose the app's language in Settings → General → Language.
+- **Notification buttons** (Settings → General → Notification): put Favourite, Shuffle or
+  Repeat (up to two) beside previous, play and next. A shortcut opens the system notification
+  settings.
+- **Rate N Music**: after you've used the app for a while, it asks once for a star rating.
+  You can also rate any time from Settings → Help.
+- **Feedback**: write to the developer from inside the app (Settings → Help). Adding your
+  email is optional.
+- **FAQ** with answers to common questions (Settings → Help).
+- **Privacy Policy** and **Terms of use** in Settings → About.
+
+### Changed
+- Settings has a new **General** section (Language, Notification, Add a widget) and a new
+  **Help** section (FAQ, Feedback, Rate N Music).
+
 ## [1.6.0] · 2026-12-10
 
 ### Added

@@ -27,7 +27,11 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import android.os.Bundle
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -71,6 +75,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var sessionPlayer: LyricsSessionPlayer
     private lateinit var dsp: DspAudioProcessor
+    private lateinit var replayGain: ReplayGainController
     private lateinit var container: AppContainer
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -79,6 +84,9 @@ class PlaybackService : MediaSessionService() {
     private var applyingShuffleOrder = false
     private var saveQueueJob: Job? = null
     private val sessionSongId = MutableStateFlow<Long?>(null)
+    /** Shuffle on and repeat mode, for the notification's buttons. */
+    private val modes = MutableStateFlow(false to Player.REPEAT_MODE_OFF)
+    private var customLayout: List<CommandButton> = emptyList()
     private val lyricsWake = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override fun onCreate() {
@@ -94,6 +102,7 @@ class PlaybackService : MediaSessionService() {
             clock = container.audioClock,
             meters = container.dspMeters,
         )
+        replayGain = ReplayGainController(dsp, audioInfo)
 
         // Audio-only renderers whose sink runs our DSP before Android's mixer. Android's own
         // decoders come first; FFmpeg (built in CI, see ffmpeg/build_ffmpeg.sh) decodes what
@@ -104,6 +113,7 @@ class PlaybackService : MediaSessionService() {
                     .setAudioProcessors(arrayOf<androidx.media3.common.audio.AudioProcessor>(dsp))
                     .build(),
                 container.audioClock,
+                onStream = replayGain::onStream,
             )
             arrayOf<Renderer>(
                 MediaCodecAudioRenderer(this, MediaCodecSelector.DEFAULT, handler, audioListener, sink),
@@ -118,7 +128,7 @@ class PlaybackService : MediaSessionService() {
 
         player = ExoPlayer.Builder(this)
             .setRenderersFactory(renderersFactory)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(this, ResonoExtractorsFactory(extractors)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this, ResonoExtractorsFactory(extractors, ::readExtendedReplayGain)))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -143,6 +153,8 @@ class PlaybackService : MediaSessionService() {
 
         observeEffects()
         observeSettings()
+        observeReplayGain()
+        observeNotificationButtons()
         observeSleepTimer()
         observeLockScreenLyrics()
         observeCustomArtwork()
@@ -196,6 +208,40 @@ class PlaybackService : MediaSessionService() {
             .map { it.pauseOnDisconnect }
             .distinctUntilChanged()
             .collect { player.setHandleAudioBecomingNoisy(it) }
+    }
+
+    private fun observeReplayGain() = serviceScope.launch {
+        container.settings.settings
+            .map { Triple(it.replayGain, it.replayGainPreampDb, it.replayGainNoClip) }
+            .distinctUntilChanged()
+            .collect { (mode, preamp, noClip) -> replayGain.setSettings(mode, preamp, noClip) }
+    }
+
+    /** Smart ReplayGain uses album gain while the queue plays an album in order. */
+    private fun updateReplayGainContext() {
+        val p = player
+        val current = p.currentMediaItem?.mediaMetadata
+        if (current == null || p.shuffleModeEnabled) {
+            replayGain.setAlbumContext(false)
+            return
+        }
+        val index = p.currentMediaItemIndex
+        fun sameAt(i: Int) = i in 0 until p.mediaItemCount &&
+            ReplayGainController.sameAlbum(p.getMediaItemAt(i).mediaMetadata, current)
+        replayGain.setAlbumContext(sameAt(index - 1) || sameAt(index + 1))
+    }
+
+    /**
+     * ReplayGain tags of APE, WavPack, DSD and AIFF files, which sit outside the audio data
+     * our extractors read. Runs on the loading thread when such a file starts loading.
+     */
+    private fun readExtendedReplayGain(uri: android.net.Uri): androidx.media3.common.Metadata? {
+        val tags = contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+            java.io.FileInputStream(pfd.fileDescriptor).channel.use { channel ->
+                com.resono.player.audio.formats.ExtendedAudio.replayGain(com.resono.player.audio.formats.ChannelByteSource(channel))
+            }
+        }
+        return ReplayGainMetadata.toMetadata(tags)
     }
 
     private fun observeSleepTimer() = serviceScope.launch {
@@ -300,9 +346,13 @@ class PlaybackService : MediaSessionService() {
             }
             if (events.containsAny(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED)) {
                 serviceScope.launch { container.queueStore.saveModes(player.shuffleModeEnabled, player.repeatMode) }
+                modes.value = player.shuffleModeEnabled to player.repeatMode
             }
             if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED)) {
                 countPlayIfNeeded()
+            }
+            if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_TIMELINE_CHANGED, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
+                updateReplayGainContext()
             }
             if (events.containsAny(Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 lyricsWake.tryEmit(Unit)
@@ -492,6 +542,7 @@ class PlaybackService : MediaSessionService() {
         val mediaId = player.currentMediaItem?.mediaId ?: return
         if (!player.isPlaying || mediaId == lastCountedMediaId) return
         lastCountedMediaId = mediaId
+        container.help.songStarted()
         val songId = mediaId.toLongOrNull() ?: return
         serviceScope.launch { container.library.recordPlay(songId) }
     }
@@ -564,7 +615,48 @@ class PlaybackService : MediaSessionService() {
         player.prepare()
     }
 
+    /** Keeps the notification's extra buttons (Settings › General › Notifications) in step with their state. */
+    private fun observeNotificationButtons() = serviceScope.launch {
+        combine(
+            container.settings.settings.map { it.notificationButtons }.distinctUntilChanged(),
+            combine(sessionSongId, container.library.favoriteIds) { id, favourites -> id != null && id in favourites },
+            modes,
+        ) { chosen, favourite, (shuffle, repeat) -> NotificationButtons.layout(chosen, favourite, shuffle, repeat) }
+            .collect { layout ->
+                customLayout = layout
+                mediaSession?.setCustomLayout(layout)
+            }
+    }
+
     private inner class SessionCallback : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+            val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+            NotificationButtons.commands.forEach { commands.add(it) }
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(commands.build())
+                .setCustomLayout(customLayout)
+                .build()
+        }
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: SessionCommand,
+            args: Bundle,
+        ): ListenableFuture<SessionResult> {
+            when (customCommand.customAction) {
+                NotificationButtons.FAVOURITE -> sessionSongId.value?.let { id -> serviceScope.launch { container.library.toggleFavorite(id) } }
+                NotificationButtons.SHUFFLE -> player.shuffleModeEnabled = !player.shuffleModeEnabled
+                NotificationButtons.REPEAT -> player.repeatMode = when (player.repeatMode) {
+                    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
+                else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+            }
+            return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
         override fun onAddMediaItems(
             mediaSession: MediaSession,
             controller: MediaSession.ControllerInfo,

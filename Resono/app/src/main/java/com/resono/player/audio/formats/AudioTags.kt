@@ -1,5 +1,7 @@
 package com.resono.player.audio.formats
 
+import com.resono.player.audio.dsp.ReplayGainTags
+
 /** The tags the library shows, read from APEv2 or ID3v2. Empty strings mean "not set". */
 data class TrackTags(
     val title: String? = null,
@@ -11,12 +13,15 @@ data class TrackTags(
     val year: Int = 0,
     val track: Int = 0,
     val disc: Int = 0,
+    /** ReplayGain values, when the file has them. */
+    val gain: ReplayGainTags? = null,
 ) {
     /** These tags, with any field this one lacks taken from [other]. */
     fun orElse(other: TrackTags?): TrackTags = if (other == null) this else TrackTags(
         title ?: other.title, artist ?: other.artist, album ?: other.album,
         albumArtist ?: other.albumArtist, genre ?: other.genre, composer ?: other.composer,
         if (year > 0) year else other.year, if (track > 0) track else other.track, if (disc > 0) disc else other.disc,
+        gain?.orElse(other.gain) ?: other.gain,
     )
 }
 
@@ -81,6 +86,7 @@ object ApeTags {
             year = leadingNumber(text("year", "date")),
             track = leadingNumber(text("track", "tracknumber")),
             disc = leadingNumber(text("disc", "discnumber")),
+            gain = ReplayGainTags.from(values.entries.map { it.key to it.value }),
         )
         return TagResult(tags, picture)
     }
@@ -102,6 +108,7 @@ object Id3v2 {
             p = if (major == 4) syncsafe(body, 0) else body.be32(0).toInt() + 4
         }
         val texts = HashMap<String, String>()
+        val userTexts = ArrayList<Pair<String, String>>()
         var picture: ByteArray? = null
         val idLen = if (major == 2) 3 else 4
         val headerLen = if (major == 2) 6 else 10
@@ -122,7 +129,8 @@ object Id3v2 {
                 if (frameFlags and 0x02 != 0) data = unsync(data)
             }
             when {
-                id[0] == 'T' && id != "TXXX" -> texts[id] = decodeText(data)
+                id == "TXXX" || id == "TXX" -> userText(data)?.let(userTexts::add)
+                id[0] == 'T' -> texts[id] = decodeText(data)
                 (id == "APIC" || id == "PIC") && withPicture -> {
                     val pic = picture(data, major == 2)
                     if (pic != null && (picture == null || pic.second == 3)) picture = pic.first
@@ -141,6 +149,7 @@ object Id3v2 {
             year = leadingNumber(text("TDRC", "TYER", "TYE", "TDOR")),
             track = leadingNumber(text("TRCK", "TRK")),
             disc = leadingNumber(text("TPOS", "TPA")),
+            gain = ReplayGainTags.from(userTexts),
         )
         return TagResult(tags, picture)
     }
@@ -171,6 +180,16 @@ object Id3v2 {
         val text = String(data, 1, data.size - 1, charset(data.u8(0)))
         // Several values are separated by zero characters; show the first.
         return text.split('\u0000').firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    }
+
+    /** (description, value) from a TXXX frame: an encoding byte, then two zero-separated strings. */
+    private fun userText(data: ByteArray): Pair<String, String>? {
+        if (data.size < 2) return null
+        val parts = String(data, 1, data.size - 1, charset(data.u8(0))).split('\u0000')
+            .map { it.replace("\uFEFF", "").trim() }
+        val description = parts.firstOrNull()?.takeIf(String::isNotEmpty) ?: return null
+        val value = parts.drop(1).firstOrNull(String::isNotEmpty) ?: return null
+        return description to value
     }
 
     /** (image bytes, picture type) from an APIC or PIC frame. */

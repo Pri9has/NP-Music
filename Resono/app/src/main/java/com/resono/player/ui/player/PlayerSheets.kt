@@ -225,6 +225,7 @@ fun AudioInfoSheet(songId: Long, info: AudioPathInfo, device: OutputDevice?, onD
 
         InfoSection("Processing & output")
         InfoLine("DSP", if (info.dspActive) "Active (EQ / effects)" else "Bypassed (no changes to the signal)")
+        info.replayGainDb?.let { InfoLine("ReplayGain", "%+.1f dB".format(java.util.Locale.ROOT, it)) }
         InfoLine(
             "PCM to Android",
             if (info.outputSampleRate > 0) "${info.outputEncoding ?: "PCM"}, ${formatSampleRate(info.outputSampleRate)}" else "—",

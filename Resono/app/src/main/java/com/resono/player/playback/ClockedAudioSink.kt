@@ -1,5 +1,6 @@
 package com.resono.player.playback
 
+import androidx.media3.common.Format
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
@@ -10,9 +11,21 @@ import java.nio.ByteBuffer
  * Wraps the real audio sink to publish timing for the visualisers: the
  * presentation time of each buffer entering the DSP chain, and the position that
  * is actually audible (ExoPlayer's latency-corrected sink position).
+ *
+ * It also reports each new stream's format (with its tags) through [onStream] just before
+ * that stream's first buffer arrives, which is where ReplayGain switches from song to song.
  */
 @UnstableApi
-class ClockedAudioSink(sink: AudioSink, private val clock: AudioClock) : ForwardingAudioSink(sink) {
+class ClockedAudioSink(
+    sink: AudioSink,
+    private val clock: AudioClock,
+    private val onStream: (Format) -> Unit = {},
+) : ForwardingAudioSink(sink) {
+
+    override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+        onStream(inputFormat)
+        super.configure(inputFormat, specifiedBufferSize, outputChannels)
+    }
 
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
         clock.inputPtsUs = presentationTimeUs

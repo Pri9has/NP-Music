@@ -77,6 +77,7 @@ import com.resono.player.BuildConfig
 import com.resono.player.appContainer
 import com.resono.player.domain.model.AccentColor
 import com.resono.player.domain.model.ThemeStyle
+import com.resono.player.i18n.t
 import com.resono.player.ui.components.ConfirmDialog
 import com.resono.player.ui.components.SectionHeader
 import com.resono.player.ui.components.rememberArtworkColor
@@ -116,6 +117,11 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             )
         }
 
+        item { SectionHeader(t("General")) }
+        item { LanguageRow() }
+        item { NotificationsRow(s) }
+        item { WidgetsRow() }
+
         item { SectionHeader("Appearance") }
         item {
             Text(
@@ -127,10 +133,14 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(ThemeStyle.entries) { theme ->
+                item { PhotoThemeSwatch(s) }
+                items(ThemeStyle.entries.filter { it != ThemeStyle.PHOTO }) { theme ->
                     ThemeSwatch(theme, selected = s.theme == theme) { scope.launch { container.settings.setTheme(theme) } }
                 }
             }
+        }
+        if (s.theme == ThemeStyle.PHOTO) {
+            item { PhotoThemeControls(s) }
         }
         item {
             Text(
@@ -141,7 +151,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             )
         }
         item {
-            val accentLocked = s.theme == ThemeStyle.MINIMAL_BLACK || s.dynamicColor
+            val accentLocked = s.theme == ThemeStyle.MINIMAL_BLACK || s.theme == ThemeStyle.PHOTO || s.dynamicColor
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(AccentColor.entries) { accent ->
                     AccentDot(accent, selected = s.accent == accent, enabled = !accentLocked) {
@@ -151,7 +161,11 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             }
             if (accentLocked) {
                 Text(
-                    if (s.dynamicColor) "Accent follows your wallpaper while dynamic colour is on." else "Minimal Black uses a monochrome accent.",
+                    when {
+                        s.dynamicColor -> "Accent follows your wallpaper while dynamic colour is on."
+                        s.theme == ThemeStyle.PHOTO -> t("The accent comes from your photo.")
+                        else -> "Minimal Black uses a monochrome accent."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 20.dp, top = 6.dp),
@@ -281,6 +295,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         item {
             NavRow(Icons.Rounded.MusicNote, "Lyrics Style Settings", "Style, fonts, colours, glow, animation and lock screen lyrics", onOpenLyrics)
         }
+        item { ReplayGainRows(s) }
 
         item { SectionHeader("Playback") }
         item {
@@ -379,11 +394,11 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             }
         }
 
-        item { SectionHeader("Home screen widgets") }
-        item { WidgetsRow() }
-
         item { SectionHeader("Backup & restore") }
         item { BackupRows() }
+
+        item { SectionHeader(t("Help")) }
+        item { HelpRows() }
 
         item { SectionHeader("About") }
         item {
@@ -448,6 +463,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 checked = s.updateNotifications,
             ) { scope.launch { container.settings.setUpdateNotifications(it) } }
         }
+        item { LegalRows() }
         item { LicencesRow() }
     }
 
@@ -487,6 +503,12 @@ private fun ThemeStyle.preview(): SwatchColors = when (this) {
     ThemeStyle.SUNSET -> SwatchColors(Color(0xFF170C0D), Color(0xFF321D1C), Color(0xFFFBEDE8))
     ThemeStyle.SOFT_LIGHT -> SwatchColors(Color(0xFFF6F5F2), Color(0xFFECEAE5), Color(0xFF1B1B1F))
     ThemeStyle.PASTEL -> SwatchColors(Color(0xFFFBF6FF), Color(0xFFF0E7FA), Color(0xFF231C2B))
+    ThemeStyle.FOREST -> SwatchColors(Color(0xFF08120D), Color(0xFF182B21), Color(0xFFEAF5EE))
+    ThemeStyle.CRIMSON -> SwatchColors(Color(0xFF14080A), Color(0xFF2E161B), Color(0xFFFBECEE))
+    ThemeStyle.GRAPHITE -> SwatchColors(Color(0xFF121417), Color(0xFF25292E), Color(0xFFEEF1F4))
+    ThemeStyle.MOCHA -> SwatchColors(Color(0xFF14100D), Color(0xFF2B231C), Color(0xFFF6EEE7))
+    ThemeStyle.SAND -> SwatchColors(Color(0xFFF7F1E8), Color(0xFFEEE5D8), Color(0xFF221C14))
+    ThemeStyle.PHOTO -> SwatchColors(Color(0xFF0E0E12), Color(0xFF22222B), Color(0xFFF2F2F5))
 }
 
 @Composable
@@ -543,7 +565,7 @@ private fun AccentDot(accent: AccentColor, selected: Boolean, enabled: Boolean, 
 }
 
 @Composable
-private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
