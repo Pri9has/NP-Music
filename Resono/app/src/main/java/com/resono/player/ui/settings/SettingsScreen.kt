@@ -295,6 +295,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
         item {
             NavRow(Icons.Rounded.MusicNote, t("Lyrics Style Settings"), t("Style, fonts, colours, glow, animation and lock screen lyrics"), onOpenLyrics)
         }
+        item { CrossfadeRows(s) }
         item { ReplayGainRows(s) }
 
         item { SectionHeader(t("Playback")) }
@@ -388,6 +389,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             }
         }
         item { MusicFoldersRow() }
+        item { HiddenItemsRow() }
         item {
             NavRow(Icons.Rounded.DeleteSweep, t("Clear listening history"), t("Resets Recently played and Most played")) {
                 confirmClearHistory = true

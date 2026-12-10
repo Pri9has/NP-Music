@@ -124,6 +124,18 @@ class CustomArtworkRepository(
             }
         }
 
+    /**
+     * Uses a downloaded cover ([bytes]) for every song in [songs], as a square crop of the
+     * whole picture that can still be edited later.
+     */
+    suspend fun saveDownloaded(songs: List<Song>, bytes: ByteArray) = withContext(Dispatchers.Default) {
+        val bitmap = ImageFiles.decodeBytes(bytes, SOURCE_MAX_PX) ?: throw IOException("That image couldn't be opened")
+        val edit = com.resono.player.domain.model.CropGeometry.initialEdit(
+            bitmap.width, bitmap.height, com.resono.player.domain.model.AspectPreset.SQUARE,
+        )
+        songs.forEach { saveEdited(it, bitmap, edit, replacement = true, newSource = true) }
+    }
+
     /** Removes the custom cover; the original artwork shows again. */
     suspend fun restoreOriginal(songId: Long) = withContext(Dispatchers.IO) {
         dao.delete(songId)

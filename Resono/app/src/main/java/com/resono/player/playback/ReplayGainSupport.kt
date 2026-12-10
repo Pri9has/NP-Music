@@ -8,7 +8,6 @@ import androidx.media3.extractor.metadata.id3.InternalFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import androidx.media3.extractor.metadata.vorbis.VorbisComment
 import com.resono.player.audio.AudioInfoRepository
-import com.resono.player.audio.dsp.DspAudioProcessor
 import com.resono.player.audio.dsp.ReplayGainMath
 import com.resono.player.audio.dsp.ReplayGainTags
 import com.resono.player.domain.model.ReplayGainMode
@@ -46,13 +45,13 @@ internal object ReplayGainMetadata {
 }
 
 /**
- * Applies ReplayGain to the DSP. The audio sink reports each stream's format just before
- * its first buffer ([onStream], playback thread); settings and the album context come from
- * the main thread. All state is volatile, so either side can recompute the gain.
+ * Applies ReplayGain in the transition stage. The audio sink reports each stream's format just
+ * before its first buffer ([onStream], playback thread); settings and the album context come
+ * from the main thread. All state is volatile, so either side can recompute the gain.
  */
 @UnstableApi
 internal class ReplayGainController(
-    private val dsp: DspAudioProcessor,
+    private val transition: TransitionAudioProcessor,
     private val audioInfo: AudioInfoRepository,
 ) {
     @Volatile private var mode = ReplayGainMode.OFF
@@ -61,9 +60,11 @@ internal class ReplayGainController(
     @Volatile private var albumContext = false
     @Volatile private var streamTags: ReplayGainTags? = null
 
+    /** Playback thread: a new song is about to start. */
     fun onStream(format: Format) {
         streamTags = ReplayGainMetadata.read(format.metadata)
-        apply()
+        transition.onNextStream(format, currentDb())
+        publish()
     }
 
     fun setSettings(mode: ReplayGainMode, preampDb: Float, preventClipping: Boolean) {
@@ -81,19 +82,23 @@ internal class ReplayGainController(
     }
 
     private fun apply() {
+        transition.setGain(currentDb())
+        publish()
+    }
+
+    private fun currentDb(): Float {
         val m = mode
-        val tags = streamTags
-        val db = when {
-            m == ReplayGainMode.OFF -> 0f
-            else -> ReplayGainMath.gainDb(
-                tags,
-                album = m == ReplayGainMode.ALBUM || (m == ReplayGainMode.AUTO && albumContext),
-                preampDb = preampDb,
-                preventClipping = preventClipping,
-            )
-        }
-        dsp.setReplayGain(db)
-        audioInfo.setReplayGain(if (m == ReplayGainMode.OFF || tags == null) null else db)
+        if (m == ReplayGainMode.OFF) return 0f
+        return ReplayGainMath.gainDb(
+            streamTags,
+            album = m == ReplayGainMode.ALBUM || (m == ReplayGainMode.AUTO && albumContext),
+            preampDb = preampDb,
+            preventClipping = preventClipping,
+        )
+    }
+
+    private fun publish() {
+        audioInfo.setReplayGain(if (mode == ReplayGainMode.OFF || streamTags == null) null else currentDb())
     }
 
     companion object {

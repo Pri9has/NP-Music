@@ -61,7 +61,8 @@ class AppContainer(app: Application) {
     val widgets = WidgetUpdater(app, settings, customArtwork, appScope)
     val updates = UpdateManager(app, settings, appScope)
     val help = com.resono.player.help.HelpManager(app, appScope)
-    val backup = BackupManager(app, database, app.settingsStore, app.audioEffectsStore, effects, playlists, playlistCovers, customArtwork)
+    val songTools = com.resono.player.ui.tags.SongTools()
+    val backup = BackupManager(app, database, app.settingsStore, app.audioEffectsStore, effects, playlists, playlistCovers, customArtwork, library)
 }
 
 class ResonoApp : Application(), ImageLoaderFactory {

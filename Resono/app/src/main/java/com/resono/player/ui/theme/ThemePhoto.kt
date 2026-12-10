@@ -41,21 +41,8 @@ object ThemePhoto {
 
     /** Copies the picture at [uri] into the app; returns the accent colour picked from it, or null. */
     fun save(context: Context, uri: Uri): Long? {
-        val resolver = context.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
-        val decoded = resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: return null
-        val scale = MAX_SIDE.toFloat() / maxOf(decoded.width, decoded.height)
-        val bitmap = if (scale < 1f) {
-            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
-        } else {
-            decoded
-        }
+        // Upright (camera photos are stored sideways with an EXIF note) and at most MAX_SIDE.
+        val bitmap = com.resono.player.data.artwork.ImageFiles.decodeUri(context, uri, MAX_SIDE) ?: return null
         val target = file(context)
         target.parentFile?.mkdirs()
         val temp = File(target.parentFile, "photo.tmp")

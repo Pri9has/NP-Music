@@ -64,6 +64,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val REPLAY_GAIN = stringPreferencesKey("replay_gain")
         val REPLAY_GAIN_PREAMP = floatPreferencesKey("replay_gain_preamp")
         val REPLAY_GAIN_NO_CLIP = booleanPreferencesKey("replay_gain_no_clip")
+        val CROSSFADE_SECONDS = intPreferencesKey("crossfade_seconds")
+        val CROSSFADE_KEEP_ALBUMS = booleanPreferencesKey("crossfade_keep_albums")
         val NOTIFICATION_BUTTONS = stringPreferencesKey("notification_buttons")
         val PHOTO_DIM = floatPreferencesKey("photo_dim")
         val PHOTO_BLUR = floatPreferencesKey("photo_blur")
@@ -181,6 +183,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             replayGain = enumOrDefault(p[Keys.REPLAY_GAIN], ReplayGainMode.OFF),
             replayGainPreampDb = (p[Keys.REPLAY_GAIN_PREAMP] ?: 0f).coerceIn(-6f, 6f),
             replayGainNoClip = p[Keys.REPLAY_GAIN_NO_CLIP] ?: true,
+            crossfadeSeconds = (p[Keys.CROSSFADE_SECONDS] ?: 0).coerceIn(0, 12),
+            crossfadeKeepAlbums = p[Keys.CROSSFADE_KEEP_ALBUMS] ?: true,
             notificationButtons = p[Keys.NOTIFICATION_BUTTONS]?.let { stored ->
                 stored.split(',').mapNotNull { name -> NotificationButton.entries.firstOrNull { it.name == name } }.toSet()
             } ?: setOf(NotificationButton.FAVOURITE),
@@ -212,6 +216,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setReplayGain(mode: ReplayGainMode) = store.edit { it[Keys.REPLAY_GAIN] = mode.name }
     suspend fun setReplayGainPreamp(db: Float) = store.edit { it[Keys.REPLAY_GAIN_PREAMP] = db.coerceIn(-6f, 6f) }
     suspend fun setReplayGainNoClip(enabled: Boolean) = store.edit { it[Keys.REPLAY_GAIN_NO_CLIP] = enabled }
+    suspend fun setCrossfadeSeconds(seconds: Int) = store.edit { it[Keys.CROSSFADE_SECONDS] = seconds.coerceIn(0, 12) }
+    suspend fun setCrossfadeKeepAlbums(enabled: Boolean) = store.edit { it[Keys.CROSSFADE_KEEP_ALBUMS] = enabled }
     suspend fun setNotificationButtons(buttons: Set<NotificationButton>) = store.edit {
         it[Keys.NOTIFICATION_BUTTONS] = NotificationButton.entries.filter { b -> b in buttons }.take(NotificationButton.MAX).joinToString(",") { b -> b.name }
     }

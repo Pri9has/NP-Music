@@ -46,6 +46,8 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Crop
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -286,6 +288,26 @@ fun NowPlayingScreen(
                         onClick = {
                             menu = false
                             onOpenArtworkEditor(current.songId, false)
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(t("Find cover online")) },
+                        leadingIcon = { Icon(Icons.Rounded.ImageSearch, null) },
+                        onClick = {
+                            menu = false
+                            scope.launch {
+                                container.library.songsByIds(listOf(current.songId)).firstOrNull()?.let(container.songTools::findCover)
+                            }
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(t("Edit tags")) },
+                        leadingIcon = { Icon(Icons.Rounded.EditNote, null) },
+                        onClick = {
+                            menu = false
+                            scope.launch {
+                                container.library.songsByIds(listOf(current.songId)).firstOrNull()?.let(container.songTools::editTags)
+                            }
                         },
                     )
                     DropdownMenuItem(

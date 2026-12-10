@@ -30,6 +30,16 @@ internal object ImageFiles {
         return BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
+    /** A downloaded image, at most [maxPx] on its longer side. */
+    fun decodeBytes(bytes: ByteArray, maxPx: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxPx, longest = true) }
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return null
+        return scaleDown(bitmap, maxPx)
+    }
+
     /** An image picked from the gallery, upright and at most [maxPx] on its longer side. */
     fun decodeUri(context: Context, uri: Uri, maxPx: Int): Bitmap? {
         val resolver = context.contentResolver

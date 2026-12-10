@@ -142,6 +142,7 @@ fun HomeScreen() {
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         item { Greeting(songCount = data.songCount, onShuffleAll = { actions.shuffle(allSongs) }) }
+        item { com.resono.player.ui.help.RatingHomeCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         item {
             ContinueListening(
                 player = player,

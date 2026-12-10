@@ -208,21 +208,20 @@ internal fun BackupRows() {
     report?.let { RestoreReportDialog(it, onDismiss = { report = null }) }
 }
 
-private fun BackupInfo.summary(): String = buildList {
-    counts[BackupPart.PLAYLISTS]?.takeIf { it > 0 }?.let { add(plural(it, "playlist", "playlists")) }
-    counts[BackupPart.FAVORITES]?.takeIf { it > 0 }?.let { add(plural(it, "favourite", "favourites")) }
-    counts[BackupPart.LYRICS]?.takeIf { it > 0 }?.let { add(plural(it, "lyric", "lyrics")) }
-    counts[BackupPart.COVERS]?.takeIf { it > 0 }?.let { add(plural(it, "cover", "covers")) }
-}.ifEmpty { listOf("settings") }.joinToString(", ")
+private fun BackupInfo.summary(): String = BackupPart.entries
+    .mapNotNull { part -> counts[part]?.takeIf { it > 0 }?.let { countLabel(part, it, short = true) } }
+    .ifEmpty { listOf(t("settings")) }
+    .joinToString(", ")
 
 private fun plural(n: Int, one: String, many: String) = if (one == "song") com.resono.player.util.pluralSongs(n) else "$n ${if (n == 1) t(one) else t(many)}"
 
-private fun countLabel(part: BackupPart, n: Int): String? = when (part) {
+private fun countLabel(part: BackupPart, n: Int, short: Boolean = false): String? = when (part) {
     BackupPart.SETTINGS -> null
-    BackupPart.PLAYLISTS -> plural(n, "playlist", "playlists")
-    BackupPart.FAVORITES -> plural(n, "favourite", "favourites")
-    BackupPart.LYRICS -> plural(n, "song", "songs")
-    BackupPart.COVERS -> plural(n, "cover", "covers")
+    BackupPart.PLAYLISTS -> if (n == 1) t("1 playlist") else t("{0} playlists", n)
+    BackupPart.FAVORITES -> if (n == 1) t("1 favourite") else t("{0} favourites", n)
+    BackupPart.LYRICS -> if (short) t("lyrics for {0}", com.resono.player.util.pluralSongs(n)) else com.resono.player.util.pluralSongs(n)
+    BackupPart.COVERS -> if (n == 1) t("1 cover") else t("{0} covers", n)
+    BackupPart.TAGS -> if (short) t("tag edits for {0}", com.resono.player.util.pluralSongs(n)) else com.resono.player.util.pluralSongs(n)
 }
 
 @Composable
@@ -294,7 +293,7 @@ private fun RestoreReportDialog(report: RestoreReport, onDismiss: () -> Unit) {
             add(
                 when (part) {
                     BackupPart.SETTINGS -> t("Settings and equalizer")
-                    else -> countLabel(part, n)!!.replaceFirstChar { it.uppercase() }
+                    else -> countLabel(part, n, short = true)!!.replaceFirstChar { it.uppercase() }
                 },
             )
         }
