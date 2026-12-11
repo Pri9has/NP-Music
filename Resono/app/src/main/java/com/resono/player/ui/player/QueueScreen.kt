@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.ui.components.ScrollingText
 import com.resono.player.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -159,12 +160,11 @@ private fun QueueRow(
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
+            ScrollingText(
                 entry.title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (isCurrent) scheme.primary else scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                scroll = isCurrent,
             )
             Text(entry.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

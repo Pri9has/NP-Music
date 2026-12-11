@@ -64,6 +64,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -88,8 +90,12 @@ fun AppDialogsHost() {
     val help = LocalContext.current.appContainer.help
     val rating by help.rating.collectAsStateWithLifecycle()
     val page by help.page.collectAsStateWithLifecycle()
+    val ratedStars by help.ratedStars.collectAsStateWithLifecycle()
+    val feedbackSent by help.feedbackSent.collectAsStateWithLifecycle()
     if (rating) {
         RatingDialog(
+            ratedStars = ratedStars,
+            feedbackSent = feedbackSent,
             onLater = { help.closeRating() },
             onSubmit = { help.submitRating(it) },
             onDone = {
@@ -104,7 +110,11 @@ fun AppDialogsHost() {
         )
     }
     when (page) {
-        HelpPage.FEEDBACK -> FeedbackScreen(onClose = help::close, onSend = { message, email -> help.sendFeedback(message, email) })
+        HelpPage.FEEDBACK -> FeedbackScreen(
+            alreadySent = feedbackSent,
+            onClose = help::close,
+            onSend = { message, email -> help.sendFeedback(message, email) },
+        )
         HelpPage.FAQ -> FaqScreen(onClose = help::close, onFeedback = { help.open(HelpPage.FEEDBACK) })
         HelpPage.PRIVACY -> LegalScreen(t("Privacy Policy"), privacySections(), PRIVACY_URL, onClose = help::close)
         HelpPage.TERMS -> LegalScreen(t("Terms of use"), termsSections(), TERMS_URL, onClose = help::close)
@@ -117,9 +127,16 @@ private const val TERMS_URL = "https://github.com/Pri9has/NP-Music/blob/main/TER
 private val labels = listOf("Tap a star", "Not for me", "Could be better", "It's okay", "Really good", "Love it!")
 
 @Composable
-private fun RatingDialog(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: () -> Unit, onFeedback: () -> Unit) {
+private fun RatingDialog(
+    ratedStars: Int,
+    feedbackSent: Boolean,
+    onLater: () -> Unit,
+    onSubmit: (Int) -> Unit,
+    onDone: () -> Unit,
+    onFeedback: () -> Unit,
+) {
     Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        RatingPanel(onLater, onSubmit, onDone, onFeedback, Modifier.padding(horizontal = 20.dp).widthIn(max = 420.dp))
+        RatingPanel(ratedStars, feedbackSent, onLater, onSubmit, onDone, onFeedback, Modifier.padding(horizontal = 20.dp).widthIn(max = 420.dp))
     }
 }
 
@@ -128,8 +145,12 @@ private fun RatingDialog(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: (
 fun RatingHomeCard(modifier: Modifier = Modifier) {
     val help = LocalContext.current.appContainer.help
     val show by help.homeCard.collectAsStateWithLifecycle()
+    val ratedStars by help.ratedStars.collectAsStateWithLifecycle()
+    val feedbackSent by help.feedbackSent.collectAsStateWithLifecycle()
     AnimatedVisibility(visible = show, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         RatingPanel(
+            ratedStars = ratedStars,
+            feedbackSent = feedbackSent,
             onLater = help::snoozeCard,
             onSubmit = help::submitRating,
             onDone = help::closeCard,
@@ -142,11 +163,25 @@ fun RatingHomeCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** Stars, Not now and Submit, then a thank-you (with a way to send feedback after a low rating). */
+/**
+ * Stars, Not now and Submit, then a thank-you (with a way to send feedback after a low rating).
+ * One rating per version: once given, the thank-you with the chosen stars is all it shows.
+ */
 @Composable
-private fun RatingPanel(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: () -> Unit, onFeedback: () -> Unit, modifier: Modifier) {
-    var stars by rememberSaveable { mutableIntStateOf(0) }
-    var sent by rememberSaveable { mutableStateOf(false) }
+private fun RatingPanel(
+    ratedStars: Int,
+    feedbackSent: Boolean,
+    onLater: () -> Unit,
+    onSubmit: (Int) -> Unit,
+    onDone: () -> Unit,
+    onFeedback: () -> Unit,
+    modifier: Modifier,
+) {
+    var picked by rememberSaveable { mutableIntStateOf(0) }
+    // Rated just now (rather than earlier in this version).
+    var justSent by rememberSaveable { mutableStateOf(false) }
+    val sent = ratedStars > 0
+    val stars = if (sent) ratedStars else picked
     val scheme = MaterialTheme.colorScheme
     run {
         Surface(
@@ -180,7 +215,7 @@ private fun RatingPanel(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: ()
                     Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             for (n in 1..5) {
-                                IconButton(onClick = { stars = n }, modifier = Modifier.size(52.dp)) {
+                                IconButton(onClick = { picked = n }, modifier = Modifier.size(52.dp)) {
                                     Icon(
                                         if (n <= stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
                                         contentDescription = if (n == 1) t("1 star") else t("{0} stars", n),
@@ -202,8 +237,8 @@ private fun RatingPanel(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: ()
                             OutlinedButton(onClick = onLater, modifier = Modifier.weight(1f).height(48.dp)) { Text(t("Not now")) }
                             Button(
                                 onClick = {
+                                    justSent = true
                                     onSubmit(stars)
-                                    sent = true
                                 },
                                 enabled = stars > 0,
                                 modifier = Modifier.weight(1f).height(48.dp),
@@ -224,7 +259,25 @@ private fun RatingPanel(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: ()
                     DoneBadge()
                     Spacer(Modifier.height(14.dp))
                     Text(t("Thanks for rating!"), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                    Text("★".repeat(stars) + "☆".repeat(5 - stars), color = scheme.primary, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp))
+                    // The stars that were given, as they looked when picked.
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = if (stars == 1) t("You gave 1 star") else t("You gave {0} stars", stars)
+                            },
+                    ) {
+                        for (n in 1..5) {
+                            Icon(
+                                if (n <= stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                contentDescription = null,
+                                tint = if (n <= stars) scheme.primary else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(34.dp),
+                            )
+                        }
+                    }
+                    Text(t(labels[stars]), style = MaterialTheme.typography.titleSmall, color = scheme.primary, modifier = Modifier.padding(top = 2.dp))
                     Text(
                         if (stars <= 3) t("Sorry it isn't better yet. Tell us what to fix and we'll work on it.") else t("It helps make N Music better."),
                         style = MaterialTheme.typography.bodyMedium,
@@ -232,8 +285,17 @@ private fun RatingPanel(onLater: () -> Unit, onSubmit: (Int) -> Unit, onDone: ()
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                    if (!justSent) {
+                        Text(
+                            t("You've rated version {0}. You can rate again after the next update.", Forms.appVersion.substringBefore(' ')),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                    }
                     Spacer(Modifier.height(18.dp))
-                    if (stars <= 3) {
+                    if (stars <= 3 && !feedbackSent) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f).height(48.dp)) { Text(t("Close")) }
                             Button(onClick = onFeedback, modifier = Modifier.weight(1f).height(48.dp)) { Text(t("Send feedback")) }
@@ -274,10 +336,12 @@ internal fun FullScreenPage(title: String, onClose: () -> Unit, content: @Compos
 }
 
 @Composable
-private fun FeedbackScreen(onClose: () -> Unit, onSend: (String, String) -> Unit) {
+private fun FeedbackScreen(alreadySent: Boolean, onClose: () -> Unit, onSend: (String, String) -> Unit) {
     var message by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
-    var sent by rememberSaveable { mutableStateOf(false) }
+    // One message per version: once sent, the thank-you stays until the next update.
+    var justSent by rememberSaveable { mutableStateOf(false) }
+    val sent = alreadySent
     val scheme = MaterialTheme.colorScheme
     FullScreenPage(t("Send feedback"), onClose) {
         if (!sent) {
@@ -321,8 +385,8 @@ private fun FeedbackScreen(onClose: () -> Unit, onSend: (String, String) -> Unit
             }
             Button(
                 onClick = {
+                    justSent = true
                     onSend(message, email)
-                    sent = true
                 },
                 enabled = message.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).height(52.dp),
@@ -343,6 +407,15 @@ private fun FeedbackScreen(onClose: () -> Unit, onSend: (String, String) -> Unit
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                if (!justSent) {
+                    Text(
+                        t("You've sent feedback for version {0}. You can write again after the next update.", Forms.appVersion.substringBefore(' ')),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 14.dp),
+                    )
+                }
             }
             Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).height(52.dp)) { Text(t("Back to music")) }
         }

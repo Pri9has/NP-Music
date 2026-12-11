@@ -145,8 +145,18 @@ class HelpManager(private val context: Context, private val scope: CoroutineScop
 
     private val version: String = BuildConfig.VERSION_NAME
 
+    /** Stars given in this version, or 0. One rating per version. */
+    private val _ratedStars = MutableStateFlow(0)
+    val ratedStars: StateFlow<Int> = _ratedStars.asStateFlow()
+
+    /** Feedback was sent in this version. One message per version. */
+    private val _feedbackSent = MutableStateFlow(false)
+    val feedbackSent: StateFlow<Boolean> = _feedbackSent.asStateFlow()
+
     init {
         noteVersion(System.currentTimeMillis())
+        _ratedStars.value = RatingPolicy.starsFor(version, prefs.getString(KEY_RATED_VERSION, null), prefs.getInt(KEY_STARS, 0))
+        _feedbackSent.value = RatingPolicy.feedbackSentIn(version, prefs.getString(KEY_FEEDBACK_VERSION, null))
         refresh()
     }
 
@@ -211,9 +221,11 @@ class HelpManager(private val context: Context, private val scope: CoroutineScop
         _homeCard.value = false
     }
 
-    /** Sends the stars; the card stays away until the next version. */
+    /** Sends the stars once per version; the card stays away until the next version. */
     fun submitRating(stars: Int) {
+        if (_ratedStars.value > 0 || stars !in 1..5) return
         prefs.edit().putBoolean(KEY_RATED, true).putInt(KEY_STARS, stars).putString(KEY_RATED_VERSION, version).apply()
+        _ratedStars.value = stars
         Forms.sendRating(context, stars)
     }
 
@@ -225,7 +237,13 @@ class HelpManager(private val context: Context, private val scope: CoroutineScop
         _page.value = null
     }
 
-    fun sendFeedback(message: String, email: String) = Forms.sendFeedback(context, message, email)
+    /** Sends the message once per version. */
+    fun sendFeedback(message: String, email: String) {
+        if (_feedbackSent.value || message.isBlank()) return
+        prefs.edit().putString(KEY_FEEDBACK_VERSION, version).apply()
+        _feedbackSent.value = true
+        Forms.sendFeedback(context, message, email)
+    }
 
     private companion object {
         const val KEY_FIRST_OPEN = "first_open"
@@ -237,5 +255,6 @@ class HelpManager(private val context: Context, private val scope: CoroutineScop
         const val KEY_UPDATED = "updated"
         const val KEY_RATED_VERSION = "rated_version"
         const val KEY_SNOOZED = "snoozed_at"
+        const val KEY_FEEDBACK_VERSION = "feedback_version"
     }
 }

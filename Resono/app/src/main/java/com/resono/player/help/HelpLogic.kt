@@ -45,4 +45,11 @@ internal object RatingPolicy {
         if (now - versionSince < days * DAY_MS || songsSinceVersion < songs) return false
         return snoozedAt <= 0 || now < snoozedAt || now - snoozedAt >= SNOOZE_DAYS * DAY_MS
     }
+
+    /** Stars given in [version] (one rating per version), or 0 if it hasn't been rated yet. */
+    fun starsFor(version: String, ratedVersion: String?, stars: Int): Int =
+        if (ratedVersion == version) stars.coerceIn(0, 5) else 0
+
+    /** Whether feedback was already sent in [version] (one message per version). */
+    fun feedbackSentIn(version: String, feedbackVersion: String?): Boolean = feedbackVersion == version
 }

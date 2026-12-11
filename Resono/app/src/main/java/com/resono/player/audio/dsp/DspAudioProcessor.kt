@@ -111,7 +111,7 @@ class DspAudioProcessor(
         val frames = if (ch > 0) size / bytesPerFrame else 0
 
         val tap = analyzer?.takeIf { it.isEnabled && frames > 0 }
-        tap?.anchor(clock?.inputPtsUs ?: 0L)
+        tap?.anchor(clock?.let { if (it.stagePtsUs != AudioClock.UNSET) it.stagePtsUs else it.inputPtsUs } ?: 0L)
 
         val compress = compressor.isActive
         // Reverb is for mono and stereo; multichannel audio passes it by.

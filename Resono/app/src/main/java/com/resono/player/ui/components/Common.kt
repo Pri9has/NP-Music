@@ -178,12 +178,11 @@ fun SongCard(song: Song, onClick: () -> Unit, modifier: Modifier = Modifier) {
             placeholderIconSize = 32.dp,
         )
         Spacer(Modifier.height(8.dp))
-        Text(
+        ScrollingText(
             song.title,
             style = MaterialTheme.typography.titleSmall,
             color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            scroll = isCurrent,
         )
         Text(
             song.artist,

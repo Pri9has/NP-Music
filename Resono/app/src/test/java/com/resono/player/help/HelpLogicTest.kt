@@ -37,6 +37,18 @@ class HelpLogicTest {
     }
 
     @Test
+    fun oneRatingAndOneFeedbackPerVersion() {
+        assertEquals(4, RatingPolicy.starsFor("1.8.1", "1.8.1", 4))
+        // A rating from an older version doesn't count for this one.
+        assertEquals(0, RatingPolicy.starsFor("1.8.1", "1.8.0", 4))
+        assertEquals(0, RatingPolicy.starsFor("1.8.1", null, 0))
+        assertEquals(5, RatingPolicy.starsFor("1.8.1", "1.8.1", 9))
+        assertTrue(RatingPolicy.feedbackSentIn("1.8.1", "1.8.1"))
+        assertFalse(RatingPolicy.feedbackSentIn("1.8.1", "1.8.0"))
+        assertFalse(RatingPolicy.feedbackSentIn("1.8.1", null))
+    }
+
+    @Test
     fun formBodyIsUrlEncoded() {
         val body = formBody(linkedMapOf("entry.1" to "Hello & thanks!", "entry.2" to "আমার গান"))
         assertEquals("entry.1=Hello+%26+thanks%21&entry.2=%E0%A6%86%E0%A6%AE%E0%A6%BE%E0%A6%B0+%E0%A6%97%E0%A6%BE%E0%A6%A8", body)

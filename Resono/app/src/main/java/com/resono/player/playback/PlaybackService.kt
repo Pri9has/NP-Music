@@ -116,6 +116,7 @@ class PlaybackService : MediaSessionService() {
             val sink = ClockedAudioSink(
                 DefaultAudioSink.Builder(this)
                     .setAudioProcessors(arrayOf<androidx.media3.common.audio.AudioProcessor>(transition, dsp))
+                    .setAudioTrackBufferSizeProvider(CrossfadeBufferSize { crossfadeSeconds > 0 })
                     .build(),
                 container.audioClock,
                 onStream = replayGain::onStream,

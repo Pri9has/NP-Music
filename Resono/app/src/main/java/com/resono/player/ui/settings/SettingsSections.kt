@@ -509,9 +509,23 @@ internal fun CrossfadeRows(settings: AppSettings) {
 @Composable
 internal fun HelpRows() {
     val help = LocalContext.current.appContainer.help
+    val ratedStars by help.ratedStars.collectAsStateWithLifecycle()
+    val feedbackSent by help.feedbackSent.collectAsStateWithLifecycle()
     NavRow(Icons.AutoMirrored.Rounded.HelpOutline, t("FAQ"), t("Answers to common questions")) { help.open(HelpPage.FAQ) }
-    NavRow(Icons.Rounded.Feedback, t("Feedback"), t("Report a problem or suggest an idea")) { help.open(HelpPage.FEEDBACK) }
-    NavRow(Icons.Rounded.StarRate, t("Rate N Music"), t("Tell us how many stars it deserves")) { help.openRating() }
+    NavRow(
+        Icons.Rounded.Feedback,
+        t("Feedback"),
+        if (feedbackSent) t("Sent for this version. Thank you!") else t("Report a problem or suggest an idea"),
+    ) { help.open(HelpPage.FEEDBACK) }
+    NavRow(
+        Icons.Rounded.StarRate,
+        t("Rate N Music"),
+        when (ratedStars) {
+            0 -> t("Tell us how many stars it deserves")
+            1 -> t("You gave 1 star to this version")
+            else -> t("You gave {0} stars to this version", ratedStars)
+        },
+    ) { help.openRating() }
 }
 
 @Composable
