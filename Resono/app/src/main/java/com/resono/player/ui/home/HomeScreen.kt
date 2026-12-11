@@ -1,5 +1,6 @@
 package com.resono.player.ui.home
 
+import com.resono.player.ui.components.ScrollingText
 import com.resono.player.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -252,7 +253,7 @@ private fun ContinueListening(player: PlayerState, onOpen: () -> Unit, onPlayPau
             Column(Modifier.weight(1f)) {
                 Text(t("CONTINUE LISTENING"), style = MaterialTheme.typography.labelSmall, color = scheme.primary)
                 Spacer(Modifier.height(2.dp))
-                Text(current.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ScrollingText(current.title, style = MaterialTheme.typography.titleMedium)
                 Text(current.artist, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             FilledIconButton(onClick = onPlayPause, modifier = Modifier.size(48.dp), shape = CircleShape) {

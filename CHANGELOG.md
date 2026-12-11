@@ -3,6 +3,18 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.8.1] · 2026-12-11
+
+### Changed
+- **Long song titles now scroll** so they can be read in full: in the player, the mini player,
+  the Home card and on the song that is playing in lists and the queue.
+- **Rating and feedback: once per version.** After rating, the stars you gave stay shown (in the
+  rating card and in Settings › Help); after sending feedback, the thank-you stays shown. Both
+  open again with the next update.
+
+### Fixed
+- **Crossfade no longer pauses for a moment** at the end of a song before the next one comes in.
+
 ## [1.8.0] · 2026-12-11
 
 ### Added

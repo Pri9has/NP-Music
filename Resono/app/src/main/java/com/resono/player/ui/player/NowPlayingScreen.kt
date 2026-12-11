@@ -1,5 +1,6 @@
 package com.resono.player.ui.player
 
+import com.resono.player.ui.components.ScrollingText
 import com.resono.player.i18n.t
 import android.content.Context
 import android.content.Intent
@@ -243,12 +244,7 @@ fun NowPlayingScreen(
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(t("PLAYING FROM"), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
-                Text(
-                    current.album.ifEmpty { t("Your library") },
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                ScrollingText(current.album.ifEmpty { t("Your library") }, style = MaterialTheme.typography.titleSmall)
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = t("More options")) }
@@ -326,8 +322,8 @@ fun NowPlayingScreen(
         // Title, artist, favourite
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(current.title, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(current.artist, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ScrollingText(current.title, style = MaterialTheme.typography.headlineSmall)
+                ScrollingText(current.artist, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
             }
             IconButton(onClick = {
                 container.appScope.launch { container.library.toggleFavorite(current.songId) }

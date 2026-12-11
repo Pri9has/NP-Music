@@ -93,12 +93,11 @@ fun SongRow(
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(
-                text = song.title,
+            ScrollingText(
+                song.title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (isCurrent) scheme.primary else scheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                scroll = isCurrent,
             )
             Text(
                 text = "${song.artist} • ${song.album}",

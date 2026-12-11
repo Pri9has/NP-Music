@@ -45,6 +45,7 @@ class ClockedAudioSink(
 
     override fun flush() {
         clock.positionUs = AudioClock.UNSET
+        clock.stagePtsUs = AudioClock.UNSET
         onFlush()
         super.flush()
     }

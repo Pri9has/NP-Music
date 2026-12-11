@@ -44,6 +44,49 @@ object Crossfade {
     fun fadeStartUs(renderNowUs: Long, songPositionUs: Long, durationUs: Long, seconds: Int): Long =
         renderNowUs + (durationUs - songPositionUs) - seconds * 1_000_000L
 
+    // region Reserve
+    //
+    // While the end of a song is held back for the overlap, the rest of it still has to be read
+    // and the next song set up before anything new can be played. To keep the speaker fed
+    // through that, a short reserve of the song is built up beforehand (by passing on a little
+    // less than comes in) and played out while the end is being held back.
+
+    /** The reserve is built up over this long before the fade starts. */
+    const val RESERVE_BUILD_US = 6_000_000L
+
+    /** Frames of reserve for an overlap of [seconds]: 0.5 to 1.5 s. */
+    fun reserveFrames(seconds: Int, sampleRate: Int): Int {
+        if (seconds <= 0 || sampleRate <= 0) return 0
+        val us = (seconds * 300_000L).coerceIn(500_000L, 1_500_000L)
+        return (us * sampleRate / 1_000_000L).toInt()
+    }
+
+    /**
+     * How many of the [frames] coming in now to keep back, to grow the reserve by [needed] frames
+     * over the [remainingFrames] still to come before the fade. At most half of them, so the
+     * music is never read faster than twice its speed.
+     */
+    fun reserveGrowth(needed: Int, frames: Int, remainingFrames: Long): Int {
+        if (needed <= 0 || frames <= 0) return 0
+        val spread = if (remainingFrames <= frames) needed.toLong() else ceilDiv(needed.toLong() * frames, remainingFrames)
+        return minOf(spread, needed.toLong(), (frames / 2).toLong()).toInt()
+    }
+
+    /**
+     * How much of the reserve ([reserve] frames when the hold began, [played] of them played since)
+     * to play now that [held] of the [planned] frames of the song's end have been held back: in
+     * step, so the reserve runs out just as the whole end has been read.
+     */
+    fun reserveToPlay(reserve: Int, played: Int, held: Long, planned: Long): Int {
+        if (reserve <= 0) return 0
+        val due = if (planned <= 0 || held >= planned) reserve.toLong() else minOf(reserve.toLong(), ceilDiv(reserve.toLong() * held, planned))
+        return (due - played).coerceAtLeast(0L).toInt()
+    }
+
+    private fun ceilDiv(a: Long, b: Long): Long = if (b <= 0) a else (a + b - 1) / b
+
+    // endregion
+
     /** Two overlapping songs can add up past full scale; this rounds the peaks off smoothly. */
     fun softClip(v: Double): Double {
         val a = abs(v)

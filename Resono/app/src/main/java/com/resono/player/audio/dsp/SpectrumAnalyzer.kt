@@ -21,6 +21,12 @@ class AudioClock {
     /** Presentation time of the buffer most recently handed to the sink. */
     @Volatile var inputPtsUs: Long = 0L
 
+    /**
+     * Presentation time of the first frame the transition stage last passed on to the DSP. It
+     * trails [inputPtsUs] while that stage keeps a crossfade reserve.
+     */
+    @Volatile var stagePtsUs: Long = UNSET
+
     /** Position currently audible, and the System.nanoTime() when it was read. */
     @Volatile var positionUs: Long = UNSET
     @Volatile var positionNanos: Long = 0L
