@@ -516,7 +516,7 @@ fun NowPlayingScreen(
                             volume = if (settings.volumeGesture) volume else null,
                             title = current.title,
                             ambient = background.isOriginal,
-                            progress = {
+                            songProgress = {
                                 val duration = state.durationMs
                                 if (duration > 0) player.livePositionMs().toFloat() / duration else 0f
                             },
@@ -818,7 +818,7 @@ private fun DisplayArea(
     volume: VolumeController?,
     title: String,
     ambient: Boolean,
-    progress: () -> Float,
+    songProgress: () -> Float,
     onSeekBy: (Long) -> Unit,
 ) {
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
@@ -926,7 +926,7 @@ private fun DisplayArea(
                         ambient = ambient,
                         title = title,
                         level = loudness,
-                        progress = progress,
+                        progress = songProgress,
                     )
                     DropdownMenu(expanded = coverMenuOpen, onDismissRequest = { onCoverMenu(false) }) {
                         DropdownMenuItem(
