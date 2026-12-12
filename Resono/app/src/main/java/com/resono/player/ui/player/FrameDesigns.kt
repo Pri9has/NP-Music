@@ -15,10 +15,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.TransformOrigin
@@ -109,11 +107,7 @@ internal fun FramedCover(
                         transformOrigin = TransformOrigin(0.5f, 0.02f)
                         rotationZ = 1.6f * sin(t * TAU / 7f)
                     }
-                    // Its sprocket holes are cut out of the strip, so it draws in a layer of its own.
-                    FrameStyle.FILM -> {
-                        compositingStrategy = CompositingStrategy.Offscreen
-                    }
-                    FrameStyle.GALLERY -> Unit
+                    FrameStyle.FILM, FrameStyle.GALLERY -> Unit
                 }
             }
             .drawBehind { drawFrameBehind(style, time.value, level.value, colors, roomPx, g, ambient) }
@@ -417,7 +411,7 @@ private fun DrawScope.instantOver(t: Float, room: RoomPx, g: FrameGeometry) {
 
 private val FILM = Color(0xFF15130F)
 
-/** A strip of film: neighbouring frames above and below, sprocket holes rolling down the sides. */
+/** A strip of film: neighbouring frames above and below, light sprocket holes rolling down the sides. */
 private fun DrawScope.filmBehind(t: Float, c: DesignColors, g: FrameGeometry) {
     val unit = size.minDimension
     val outer = Rect(Offset.Zero, size)
@@ -436,12 +430,12 @@ private fun DrawScope.filmBehind(t: Float, c: DesignColors, g: FrameGeometry) {
     var y = -pitch + offset
     while (y < size.height + pitch) {
         for (x in columns) {
+            // Light shining through the holes, as on a real strip (visible on any background).
             drawRoundRect(
-                Color.Black,
+                Color(0xFFEDE6D6).copy(alpha = 0.9f),
                 topLeft = Offset(x - holeWidth / 2f, y - holeHeight / 2f),
                 size = Size(holeWidth, holeHeight),
                 cornerRadius = CornerRadius(holeHeight * 0.25f),
-                blendMode = BlendMode.Clear,
             )
         }
         y += pitch
