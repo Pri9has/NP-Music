@@ -46,6 +46,24 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew assembleRelease testDebugUnitTest 2>&1 | tee ../build.log
+      # Renders the Now Playing designs to images on the preview-log branch, for review.
+      # Never fails the check (and never runs in the release build).
+      - name: Design previews
+        if: github.event_name == 'push'
+        continue-on-error: true
+        working-directory: Resono
+        run: |
+          ./gradlew -Ppreview=true :app:recordPaparazziDebug --tests '*DesignPreviewTest*' > ../preview.log 2>&1 || true
+          mkdir -p ../preview-out
+          cp app/src/test/snapshots/images/*.png ../preview-out/ 2>/dev/null || true
+          grep -E '^e: |error:|What went wrong|FAILED|Exception' ../preview.log | head -80 > ../preview-out/preview-errors.txt || true
+          tail -60 ../preview.log >> ../preview-out/preview-errors.txt
+          cd ../preview-out
+          git init -q
+          git checkout -q -b preview-log
+          git add -A
+          git -c user.name=build-bot -c user.email=build-bot@users.noreply.github.com commit -q -m "Design previews for ${GITHUB_REF_NAME} ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" preview-log
       # For branch pushes, failures are written to the check-log branch so they can be read without signing in.
       - name: Publish error report
         if: failure() && github.event_name == 'push'

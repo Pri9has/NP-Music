@@ -567,7 +567,7 @@ internal fun HiddenItemsRow() {
                         }
                     }
                     songs.sorted().forEach { path ->
-                        HiddenLine(Icons.Rounded.MusicOff, path.substringAfterLast('/'), path.substringBeforeLast('/', "")) {
+                        HiddenLine(Icons.Rounded.MusicOff, path.substringAfterLast('/'), path.substringBeforeLast('/', ""), ownerOf = path) {
                             container.appScope.launch { container.library.showSong(path) }
                         }
                     }
@@ -579,7 +579,22 @@ internal fun HiddenItemsRow() {
 }
 
 @Composable
-private fun HiddenLine(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, detail: String, onShow: () -> Unit) {
+private fun HiddenLine(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    detail: String,
+    ownerOf: String? = null,
+    onShow: () -> Unit,
+) {
+    val context = LocalContext.current
+    // Which app saved the file, as Android recorded it.
+    val owner by androidx.compose.runtime.produceState<String?>(null, ownerOf) {
+        if (ownerOf == null) return@produceState
+        val found = com.resono.player.data.scanner.FileOwner.forPath(context, ownerOf) ?: return@produceState
+        if (!found.found) return@produceState
+        value = found.packageName?.let { t("Saved by {0}", com.resono.player.data.scanner.FileOwner.label(context, it)) }
+            ?: t("Android didn't record which app saved it")
+    }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(12.dp))
@@ -587,6 +602,9 @@ private fun HiddenLine(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
             Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (detail.isNotEmpty()) {
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            owner?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         TextButton(onClick = onShow) { Text(t("Show")) }

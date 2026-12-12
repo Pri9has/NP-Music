@@ -68,6 +68,24 @@ enum class CoverStyle(val label: String, val description: String) {
     GLOW("Glow", "Glowing borders that pulse with the music"),
 }
 
+/** The frame around the plain cover (Plain Cover and Plain Cover + Lyrics). Stored by name. */
+enum class FrameStyle(val label: String, val description: String) {
+    GLASS("Glass", "A thin glassy mat with drifting light"),
+    NEON("Neon", "A glowing neon edge with a spark running around it, pulsing with the music"),
+    GALLERY("Gallery", "A gilded picture frame with a passing shine"),
+    INSTANT("Instant Photo", "A gently swaying instant photo with the song's title"),
+    FILM("Film Strip", "A film strip whose holes roll past"),
+    AURORA("Aurora", "A ring of the cover's colours slowly turning around it"),
+}
+
+/** The design of Round Artwork + Lyrics; the cover sits in the middle. Stored by name. */
+enum class RoundStyle(val label: String, val description: String) {
+    TURNTABLE("Turntable", "The cover as the label of a spinning record, with the tonearm"),
+    HEADPHONES("Headphones", "Headphones around the cover, beating with the music"),
+    WAVE("Sound Wave", "A sound wave running into a spinning record"),
+    INSTRUMENTS("Instruments", "Instruments circling the cover, moving with the music"),
+}
+
 enum class GlowColor(val label: String, val argb: Long?) {
     BLUE("Blue", 0xFF8FB4FF),
     WHITE("White", 0xFFFFFFFF),
@@ -89,11 +107,18 @@ enum class NowPlayingMode(
     DYNAMIC_COVER("Show Dynamic Cover", "Artwork that moves with the music", showsCover = true, dynamic = true, showsLyrics = false),
     COVER_LYRICS("Plain Cover + Lyrics", "Framed artwork with synced lyrics below", showsCover = true, dynamic = false, showsLyrics = true),
     DYNAMIC_LYRICS("Dynamic Cover + Lyrics", "Moving artwork with synced lyrics below", showsCover = true, dynamic = true, showsLyrics = true),
+    ROUND_LYRICS("Round Artwork + Lyrics", "The cover in an animated round design, with synced lyrics below", showsCover = true, dynamic = false, showsLyrics = true),
     LYRICS_ONLY("Lyrics Only", "Synced lyrics without artwork", showsCover = false, dynamic = false, showsLyrics = true),
     ;
 
-    /** The three lyrics modes, where the player interface may auto-hide. */
+    /** The lyrics modes, where the player interface may auto-hide. */
     val autoHides: Boolean get() = showsLyrics
+
+    /** The plain cover in a frame design. */
+    val framed: Boolean get() = this == PLAIN_COVER || this == COVER_LYRICS
+
+    /** The cover in a round design. */
+    val round: Boolean get() = this == ROUND_LYRICS
 
     companion object {
         /** Mode for a stored name; older versions only stored the dynamic-cover switch. */
@@ -116,6 +141,10 @@ data class AppSettings(
     /** Hide song info and playback controls after 2 s without touches in the lyrics modes. */
     val autoHideControls: Boolean = true,
     val coverStyle: CoverStyle = CoverStyle.ARTWORK,
+    /** Frame around the plain cover. */
+    val frameStyle: FrameStyle = FrameStyle.GLASS,
+    /** Design of Round Artwork + Lyrics. */
+    val roundStyle: RoundStyle = RoundStyle.TURNTABLE,
     val glowColor: GlowColor = GlowColor.BLUE,
     /** Double-tap the left/right side of the cover area to skip back/forward. */
     val doubleTapSeek: Boolean = true,

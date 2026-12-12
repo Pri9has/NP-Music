@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -116,6 +117,7 @@ import com.resono.player.domain.model.CoverLyricsGeometry
 import com.resono.player.domain.model.NowPlayingLayout
 import com.resono.player.domain.model.LyricsDisplayStyle
 import com.resono.player.domain.model.NowPlayingBackground
+import com.resono.player.domain.model.FrameStyle
 import com.resono.player.domain.model.NowPlayingMode
 import com.resono.player.ui.components.ConfirmDialog
 import com.resono.player.ui.components.LocalArtworkVersions
@@ -173,7 +175,8 @@ fun NowPlayingScreen(
     val displayVisible by remember { derivedStateOf { pager.currentPage == 0 || pager.currentPageOffsetFraction != 0f } }
     BackHandler(enabled = pager.currentPage == 1) { scope.launch { pager.animateScrollToPage(0) } }
     // Real-time analysis runs only for a dynamic cover on screen, or for Neon Pulse lyrics.
-    val needsLoudness = mode?.showsLyrics == true && lyricsSettings?.style == LyricsDisplayStyle.NEON
+    val needsLoudness = (mode?.showsLyrics == true && lyricsSettings?.style == LyricsDisplayStyle.NEON) ||
+        mode?.round == true || (mode?.framed == true && settings.frameStyle == FrameStyle.NEON)
     val spectrum = if (mode?.dynamic == true || needsLoudness) rememberSpectrumFrame(state.isPlaying, state.speed, active = displayVisible) else null
     val loudness = spectrum?.let { frame -> remember(frame) { derivedStateOf { frame.value.amplitude * (0.4f + 0.6f * frame.value.activity) } } }
     val glowColor = settings.glowColor.argb?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
@@ -311,6 +314,16 @@ fun NowPlayingScreen(
                         leadingIcon = { Icon(Icons.Rounded.Info, null) },
                         onClick = { menu = false; sheet = PlayerSheet.INFO },
                     )
+                    DropdownMenuItem(
+                        text = { Text(t("Delete from phone")) },
+                        leadingIcon = { Icon(Icons.Rounded.DeleteForever, null) },
+                        onClick = {
+                            menu = false
+                            scope.launch {
+                                container.library.songsByIds(listOf(current.songId)).firstOrNull()?.let(container.songTools::delete)
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -436,7 +449,7 @@ fun NowPlayingScreen(
         MaterialTheme(colorScheme = playerScheme) {
         // Plain Cover + Lyrics: the artwork's colours spread softly behind the top of the screen (Original background only).
         AnimatedVisibility(
-            visible = mode == NowPlayingMode.COVER_LYRICS && background.isOriginal && backgroundReady,
+            visible = (mode == NowPlayingMode.COVER_LYRICS || mode == NowPlayingMode.ROUND_LYRICS) && background.isOriginal && backgroundReady,
             enter = fadeIn(tween(600)),
             exit = fadeOut(tween(400)),
             modifier = Modifier
@@ -501,6 +514,12 @@ fun NowPlayingScreen(
                             onEditCover = { pick -> onOpenArtworkEditor(current.songId, pick) },
                             onRestoreCover = { confirmRestoreCover = true },
                             volume = if (settings.volumeGesture) volume else null,
+                            title = current.title,
+                            ambient = background.isOriginal,
+                            songProgress = {
+                                val duration = state.durationMs
+                                if (duration > 0) player.livePositionMs().toFloat() / duration else 0f
+                            },
                             onSeekBy = { delta ->
                                 val duration = state.durationMs
                                 val target = (player.livePositionMs() + delta).coerceAtLeast(0L)
@@ -522,6 +541,11 @@ fun NowPlayingScreen(
                             },
                             background = background,
                             tint = tint,
+                            frameStyle = settings.frameStyle,
+                            roundStyle = settings.roundStyle,
+                            designColors = rememberDesignColors(current.songId, tint, MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.primary),
+                            onFrameStyle = { style -> container.appScope.launch { container.settings.setFrameStyle(style) } },
+                            onRoundStyle = { style -> container.appScope.launch { container.settings.setRoundStyle(style) } },
                             onOpenBackground = {
                                 backgroundSheet = true
                                 // Back to the player, so the change shows live above the panel.
@@ -792,6 +816,9 @@ private fun DisplayArea(
     onEditCover: (pick: Boolean) -> Unit,
     onRestoreCover: () -> Unit,
     volume: VolumeController?,
+    title: String,
+    ambient: Boolean,
+    songProgress: () -> Float,
     onSeekBy: (Long) -> Unit,
 ) {
     var seekFeedback by remember { mutableStateOf<SeekFeedback?>(null) }
@@ -824,7 +851,7 @@ private fun DisplayArea(
             label = "coverSide",
         )
         val visibleTop by animateDpAsState(
-            headerSpace + if (mode.showsLyrics) (if (mode == NowPlayingMode.COVER_LYRICS) 12.dp else 0.dp) else (area - bigSide) / 2,
+            headerSpace + if (mode.showsLyrics) (if (mode == NowPlayingMode.COVER_LYRICS || mode == NowPlayingMode.ROUND_LYRICS) 12.dp else 0.dp) else (area - bigSide) / 2,
             motion,
             label = "coverTop",
         )
@@ -841,6 +868,12 @@ private fun DisplayArea(
         val widthPx = with(density) { maxWidth.toPx() }
         val coverTopPx = with(density) { geometry.coverTop.dp.toPx() }
         val sidePx = with(density) { side.toPx() }
+        // How far a design's glow may reach before the player area ends (where it would be cut off).
+        val room = DesignRoom(
+            x = ((maxWidth - side) / 2).coerceAtLeast(0.dp),
+            top = geometry.coverTop.dp.coerceAtLeast(0.dp),
+            bottom = if (mode.showsLyrics) geometry.gap.dp.coerceAtLeast(0.dp) else (fullHeight - geometry.coverTop.dp - side).coerceAtLeast(0.dp),
+        )
         Column(
             Modifier
                 .fillMaxSize()
@@ -881,13 +914,19 @@ private fun DisplayArea(
                         songId = songId,
                         trackIndex = trackIndex,
                         dynamic = mode.dynamic,
-                        premium = mode == NowPlayingMode.COVER_LYRICS,
+                        frame = if (mode.framed) settings.frameStyle else null,
+                        round = if (mode.round) settings.roundStyle else null,
                         isPlaying = isPlaying,
                         side = side,
                         settings = settings,
                         glowColor = glowColor,
                         spectrum = spectrum,
                         tint = tint,
+                        room = room,
+                        ambient = ambient,
+                        title = title,
+                        level = loudness,
+                        progress = songProgress,
                     )
                     DropdownMenu(expanded = coverMenuOpen, onDismissRequest = { onCoverMenu(false) }) {
                         DropdownMenuItem(

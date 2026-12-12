@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -204,6 +205,14 @@ fun AudioInfoSheet(songId: Long, info: AudioPathInfo, device: OutputDevice?, onD
     val container = LocalContext.current.appContainer
     var song by remember { mutableStateOf<Song?>(null) }
     LaunchedEffect(songId) { song = container.library.songsByIds(listOf(songId)).firstOrNull() }
+    val context = LocalContext.current
+    // Which app saved the file, as Android recorded it.
+    val owner by produceState<String?>(null, songId) {
+        val found = com.resono.player.data.scanner.FileOwner.forSong(context, songId) ?: return@produceState
+        if (!found.found) return@produceState
+        value = found.packageName?.let { com.resono.player.data.scanner.FileOwner.label(context, it) }
+            ?: t("Not recorded by Android")
+    }
 
     PlayerSheet(onDismiss) {
         Text(t("Audio information"), style = MaterialTheme.typography.titleLarge)
@@ -215,6 +224,7 @@ fun AudioInfoSheet(songId: Long, info: AudioPathInfo, device: OutputDevice?, onD
             InfoLine(t("Size"), String.format(Locale.US, "%.1f MB", s.sizeBytes / 1_048_576f))
             s.bitrate?.let { InfoLine(t("Bitrate (tagged)"), formatBitrate(it)) }
             InfoLine(t("Location"), s.path)
+            owner?.let { InfoLine(t("Saved by"), it) }
         }
 
         InfoSection(t("Decoded stream"))

@@ -15,6 +15,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.resono.player.domain.model.AccentColor
 import com.resono.player.domain.model.AppSettings
 import com.resono.player.domain.model.CoverStyle
+import com.resono.player.domain.model.FrameStyle
+import com.resono.player.domain.model.RoundStyle
 import com.resono.player.domain.model.GlowColor
 import com.resono.player.domain.model.LyricsSettings
 import com.resono.player.domain.model.NowPlayingBackground
@@ -56,6 +58,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val NOW_PLAYING_MODE = stringPreferencesKey("now_playing_mode")
         val AUTO_HIDE_CONTROLS = booleanPreferencesKey("auto_hide_controls")
         val COVER_STYLE = stringPreferencesKey("cover_style")
+        val FRAME_STYLE = stringPreferencesKey("frame_style")
+        val ROUND_STYLE = stringPreferencesKey("round_style")
         val GLOW_COLOR = stringPreferencesKey("glow_color")
         val DOUBLE_TAP_SEEK = booleanPreferencesKey("gesture_double_tap_seek")
         val VOLUME_GESTURE = booleanPreferencesKey("gesture_volume")
@@ -175,6 +179,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             nowPlayingMode = NowPlayingMode.resolve(p[Keys.NOW_PLAYING_MODE], p[Keys.DYNAMIC_COVER]),
             autoHideControls = p[Keys.AUTO_HIDE_CONTROLS] ?: true,
             coverStyle = enumOrDefault(p[Keys.COVER_STYLE], CoverStyle.ARTWORK),
+            frameStyle = enumOrDefault(p[Keys.FRAME_STYLE], FrameStyle.GLASS),
+            roundStyle = enumOrDefault(p[Keys.ROUND_STYLE], RoundStyle.TURNTABLE),
             glowColor = enumOrDefault(p[Keys.GLOW_COLOR], GlowColor.BLUE),
             doubleTapSeek = p[Keys.DOUBLE_TAP_SEEK] ?: true,
             volumeGesture = p[Keys.VOLUME_GESTURE] ?: true,
@@ -208,6 +214,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setNowPlayingMode(mode: NowPlayingMode) = store.edit { it[Keys.NOW_PLAYING_MODE] = mode.name }
     suspend fun setAutoHideControls(enabled: Boolean) = store.edit { it[Keys.AUTO_HIDE_CONTROLS] = enabled }
     suspend fun setCoverStyle(style: CoverStyle) = store.edit { it[Keys.COVER_STYLE] = style.name }
+    suspend fun setFrameStyle(style: FrameStyle) = store.edit { it[Keys.FRAME_STYLE] = style.name }
+    suspend fun setRoundStyle(style: RoundStyle) = store.edit { it[Keys.ROUND_STYLE] = style.name }
     suspend fun setGlowColor(color: GlowColor) = store.edit { it[Keys.GLOW_COLOR] = color.name }
     suspend fun setDoubleTapSeek(enabled: Boolean) = store.edit { it[Keys.DOUBLE_TAP_SEEK] = enabled }
     suspend fun setVolumeGesture(enabled: Boolean) = store.edit { it[Keys.VOLUME_GESTURE] = enabled }

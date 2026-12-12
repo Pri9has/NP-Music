@@ -49,6 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.resono.player.domain.model.AppSettings
+import com.resono.player.domain.model.FrameStyle
+import com.resono.player.domain.model.RoundStyle
 import com.resono.player.domain.model.NowPlayingBackground
 import com.resono.player.domain.model.NowPlayingMode
 import com.resono.player.ui.components.ArtworkImage
@@ -109,22 +112,29 @@ import kotlin.random.Random
 // region Cover
 
 /**
- * The plain or dynamic cover at [side], sliding on track changes and cross-fading
- * between kinds. With [premium] (Plain Cover + Lyrics) the plain cover is framed
- * and gently animated.
+ * The cover at [side]: plain, dynamic, in a frame design ([frame]) or in a round design
+ * ([round]), sliding on track changes and cross-fading between kinds. Frame and round
+ * designs are animated while music plays; [room] is how far their glows may reach.
  */
 @Composable
 internal fun CoverArt(
     songId: Long,
     trackIndex: Int,
     dynamic: Boolean,
-    premium: Boolean,
+    frame: FrameStyle?,
+    round: RoundStyle?,
     isPlaying: Boolean,
     side: Dp,
     settings: AppSettings,
     glowColor: Color,
     spectrum: State<SpectrumFrame>?,
     tint: Color,
+    room: DesignRoom = DesignRoom.NONE,
+    /** A glow in the cover's colour around frames (with the Original background). */
+    ambient: Boolean = false,
+    title: String = "",
+    level: State<Float>? = null,
+    progress: () -> Float = { 0f },
     /** Long-pressing the cover opens its edit menu (crop, replace, restore). */
     onLongPress: (() -> Unit)? = null,
 ) {
@@ -132,9 +142,15 @@ internal fun CoverArt(
     val longPress by rememberUpdatedState(onLongPress)
     val kind = when {
         dynamic && spectrum != null -> CoverKind.DYNAMIC
-        premium -> CoverKind.PREMIUM
+        round != null -> CoverKind.ROUND
+        frame != null -> CoverKind.FRAMED
         else -> CoverKind.PLAIN
     }
+    val time = rememberAmbientTime(running = isPlaying && (kind == CoverKind.FRAMED || kind == CoverKind.ROUND))
+    val beat = level ?: ZERO_STATE
+    val bands = remember(spectrum) { spectrum?.let { frame -> derivedStateOf { frame.value.levels } } }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val accent = MaterialTheme.colorScheme.primary
     Crossfade(
         targetState = kind,
         animationSpec = tween(320),
@@ -161,6 +177,7 @@ internal fun CoverArt(
             label = "artwork",
         ) { (id, _) ->
             val coverModifier = Modifier.size(side)
+            val placeholder = minOf(96.dp, side * 0.3f)
             when {
                 shown == CoverKind.DYNAMIC && spectrum != null -> DynamicCover(
                     songId = id,
@@ -169,7 +186,43 @@ internal fun CoverArt(
                     frame = spectrum,
                     modifier = coverModifier,
                 )
-                shown == CoverKind.PREMIUM -> PremiumCover(songId = id, side = side, isPlaying = isPlaying, tint = tint)
+                shown == CoverKind.FRAMED && frame != null -> {
+                    val colors = rememberDesignColors(id, tint, ink, accent)
+                    FramedCover(
+                        style = frame,
+                        side = side,
+                        time = time,
+                        level = beat,
+                        colors = colors,
+                        room = room,
+                        ambient = ambient,
+                        title = title,
+                        art = { modifier, shape ->
+                            val shadow = frame == FrameStyle.GLASS || frame == FrameStyle.NEON || frame == FrameStyle.AURORA
+                            ArtworkImage(
+                                songId = id,
+                                modifier = if (shadow) modifier.shadow(16.dp, shape, ambientColor = colors.first, spotColor = colors.first) else modifier,
+                                shape = shape,
+                                placeholderIconSize = placeholder,
+                            )
+                        },
+                    )
+                }
+                shown == CoverKind.ROUND && round != null -> {
+                    val colors = rememberDesignColors(id, tint, ink, accent)
+                    RoundArtwork(
+                        style = round,
+                        side = side,
+                        isPlaying = isPlaying,
+                        time = time,
+                        level = beat,
+                        bands = bands,
+                        progress = progress,
+                        colors = colors,
+                        room = room,
+                        art = { modifier, shape -> ArtworkImage(songId = id, modifier = modifier, shape = shape, placeholderIconSize = placeholder * 0.6f) },
+                    )
+                }
                 else -> {
                     val corner = minOf(28.dp, side * 0.09f)
                     ArtworkImage(
@@ -178,7 +231,7 @@ internal fun CoverArt(
                             .aspectRatio(1f)
                             .shadow(24.dp, RoundedCornerShape(corner), ambientColor = tint, spotColor = tint),
                         shape = RoundedCornerShape(corner),
-                        placeholderIconSize = minOf(96.dp, side * 0.3f),
+                        placeholderIconSize = placeholder,
                     )
                 }
             }
@@ -186,120 +239,16 @@ internal fun CoverArt(
     }
 }
 
-private enum class CoverKind { PLAIN, DYNAMIC, PREMIUM }
+private enum class CoverKind { PLAIN, DYNAMIC, FRAMED, ROUND }
 
-/** One soft particle drifting around the cover. All values are fractions or rates, fixed per particle. */
-private class Particle(
-    val angle: Float,
-    val radius: Float,
-    val speed: Float,
-    val size: Float,
-    val alpha: Float,
-    val twinkle: Float,
-    val phase: Float,
-    val color: Int,
-)
-
-private val PARTICLES: List<Particle> = Random(7).let { r ->
-    List(22) {
-        Particle(
-            angle = r.nextFloat() * 2f * PI.toFloat(),
-            radius = 0.56f + r.nextFloat() * 0.26f,
-            speed = (0.03f + r.nextFloat() * 0.05f) * if (r.nextBoolean()) 1f else -1f,
-            size = 1.1f + r.nextFloat() * 1.8f,
-            alpha = 0.18f + r.nextFloat() * 0.34f,
-            twinkle = 0.6f + r.nextFloat() * 1.2f,
-            phase = r.nextFloat() * 2f * PI.toFloat(),
-            color = r.nextInt(3),
-        )
-    }
-}
-
-private const val TWO_PI = 6.2831855f
-
-/**
- * Plain Cover + Lyrics presentation: the complete artwork (never cropped or
- * stretched) in a thin passe-partout frame tinted from the cover's own colours,
- * with a soft ambient glow, drifting particles and a slow breathing motion.
- * Animation runs only while music plays and the screen is visible.
- */
+/** The cover's three main colours (animated between songs), the text colour and the accent. */
 @Composable
-private fun PremiumCover(songId: Long, side: Dp, isPlaying: Boolean, tint: Color) {
+internal fun rememberDesignColors(songId: Long, tint: Color, ink: Color, accent: Color): DesignColors {
     val palette = rememberArtworkPalette(songId)
-    val first by animateColorAsState(palette.getOrNull(0) ?: tint, tween(800), label = "frameColor1")
-    val second by animateColorAsState(palette.getOrNull(1) ?: lerp(tint, Color.White, 0.4f), tween(800), label = "frameColor2")
-    val time = rememberAmbientTime(running = isPlaying)
-    val mat = side * 0.04f
-    val corner = minOf(26.dp, side * 0.085f)
-    val outerCorner = corner + mat
-    Box(
-        Modifier
-            .size(side)
-            .graphicsLayer {
-                val t = time.value
-                val breathe = 1f + 0.012f * sin(t * TWO_PI / 6.5f)
-                scaleX = breathe
-                scaleY = breathe
-                translationY = 3.dp.toPx() * sin(t * TWO_PI / 9f)
-            }
-            .drawBehind {
-                val t = time.value
-                val unit = size.minDimension
-                // Ambient glow in the cover's main colour, breathing with the cover.
-                val pulse = 0.85f + 0.15f * sin(t * TWO_PI / 6.5f)
-                val glowRadius = unit * 0.92f
-                drawCircle(
-                    Brush.radialGradient(
-                        0f to first.copy(alpha = 0.40f * pulse),
-                        0.55f to first.copy(alpha = 0.14f * pulse),
-                        1f to Color.Transparent,
-                        center = center,
-                        radius = glowRadius,
-                    ),
-                    radius = glowRadius,
-                    center = center,
-                )
-                // Particles slowly circling the frame (behind the artwork).
-                PARTICLES.forEach { p ->
-                    val a = p.angle + p.speed * t
-                    val r = unit * p.radius
-                    val wave = sin(t * p.twinkle + p.phase)
-                    val x = center.x + r * cos(a)
-                    val y = center.y + r * sin(a) * 0.78f - unit * 0.015f * wave
-                    val c = when (p.color) {
-                        0 -> first
-                        1 -> second
-                        else -> Color.White
-                    }
-                    drawCircle(c.copy(alpha = p.alpha * (0.55f + 0.45f * wave)), radius = p.size.dp.toPx(), center = Offset(x, y))
-                }
-                // Frame: a faint glassy mat with a fine gradient edge.
-                val cr = CornerRadius(outerCorner.toPx())
-                drawRoundRect(Color.White.copy(alpha = 0.05f), cornerRadius = cr)
-                drawRoundRect(first.copy(alpha = 0.10f), cornerRadius = cr)
-                drawRoundRect(
-                    Brush.linearGradient(listOf(second.copy(alpha = 0.9f), first.copy(alpha = 0.35f), second.copy(alpha = 0.9f)), Offset.Zero, Offset(size.width, size.height)),
-                    cornerRadius = cr,
-                    style = Stroke(1.4.dp.toPx()),
-                )
-            },
-    ) {
-        ArtworkImage(
-            songId = songId,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(mat)
-                .shadow(18.dp, RoundedCornerShape(corner), ambientColor = first, spotColor = first),
-            shape = RoundedCornerShape(corner),
-            placeholderIconSize = minOf(96.dp, side * 0.3f),
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .padding(mat)
-                .border(0.8.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(corner)),
-        )
-    }
+    val first by animateColorAsState(palette.getOrNull(0) ?: tint, tween(800), label = "designColor1")
+    val second by animateColorAsState(palette.getOrNull(1) ?: lerp(tint, Color.White, 0.4f), tween(800), label = "designColor2")
+    val third by animateColorAsState(palette.getOrNull(2) ?: lerp(tint, accent, 0.5f), tween(800), label = "designColor3")
+    return remember(first, second, third, ink, accent) { DesignColors(first, second, third, ink, accent) }
 }
 
 /** Seconds of animation time; advances only while [running] and the screen is resumed. */
@@ -373,6 +322,11 @@ internal fun ModePanel(
     background: NowPlayingBackground? = null,
     tint: Color = Color.Unspecified,
     onOpenBackground: () -> Unit = {},
+    frameStyle: FrameStyle = FrameStyle.GLASS,
+    roundStyle: RoundStyle = RoundStyle.TURNTABLE,
+    designColors: DesignColors? = null,
+    onFrameStyle: (FrameStyle) -> Unit = {},
+    onRoundStyle: (RoundStyle) -> Unit = {},
 ) {
     Column(
         Modifier
@@ -395,6 +349,19 @@ internal fun ModePanel(
         if (background != null && selected != null) {
             Spacer(Modifier.height(10.dp))
             BackgroundEntry(selected, background, tint, onOpenBackground)
+        }
+        if (designColors != null && selected != null && (selected.framed || selected.round)) {
+            Spacer(Modifier.height(18.dp))
+            Text(
+                if (selected.round) t("Round design") else t("Frame design"),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Spacer(Modifier.height(10.dp))
+            if (selected.round) {
+                RoundDesignPicker(roundStyle, designColors, onRoundStyle)
+            } else {
+                FrameDesignPicker(frameStyle, designColors, onFrameStyle)
+            }
         }
     }
 }
@@ -482,6 +449,13 @@ private fun ModeGlyph(mode: NowPlayingMode, color: Color, modifier: Modifier) {
             }
             NowPlayingMode.DYNAMIC_LYRICS -> {
                 glyphCover(color, top = 0f, side = w * 0.56f, dynamic = true)
+                glyphLines(color, listOf(h * 0.74f to 0.86f, h * 0.94f to 0.6f))
+            }
+            NowPlayingMode.ROUND_LYRICS -> {
+                val r = w * 0.28f
+                val c = Offset(w / 2f, r)
+                drawCircle(color, r, c, style = Stroke(1.8.dp.toPx()))
+                drawCircle(color, r * 0.32f, c)
                 glyphLines(color, listOf(h * 0.74f to 0.86f, h * 0.94f to 0.6f))
             }
             NowPlayingMode.LYRICS_ONLY -> glyphLines(color, listOf(h * 0.2f to 0.92f, h * 0.5f to 0.64f, h * 0.8f to 0.8f))
