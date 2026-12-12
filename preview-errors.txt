@@ -1,0 +1,60 @@
+> Task :ffmpeg:generateDebugAssets UP-TO-DATE
+> Task :ffmpeg:packageDebugAssets
+> Task :ffmpeg:processDebugJavaRes NO-SOURCE
+> Task :ffmpeg:generateDebugRFile
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:checkDebugAarMetadata
+
+> Task :ffmpeg:compileDebugJavaWithJavac
+Note: /home/runner/work/NP-Music/NP-Music/Resono/ffmpeg/src/main/java/androidx/media3/decoder/ffmpeg/FfmpegAudioRenderer.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:generateDebugResValues FROM-CACHE
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :ffmpeg:bundleLibRuntimeToJarDebug
+> Task :ffmpeg:bundleLibCompileToJarDebug
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:mergeDebugResources
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebug
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:preparePaparazziDebugResources
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:processDebugResources
+> Task :app:kspDebugKotlin
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/NP-Music/NP-Music/Resono/app/src/main/java/com/resono/player/ui/artwork/CropEditor.kt:192:44 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
+w: file:///home/runner/work/NP-Music/NP-Music/Resono/app/src/main/java/com/resono/player/ui/artwork/CropEditor.kt:672:50 'val Icons.Rounded.RotateLeft: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateLeft.
+w: file:///home/runner/work/NP-Music/NP-Music/Resono/app/src/main/java/com/resono/player/ui/artwork/CropEditor.kt:673:51 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
+w: file:///home/runner/work/NP-Music/NP-Music/Resono/app/src/main/java/com/resono/player/ui/components/SongRow.kt:133:52 'val Icons.Rounded.PlaylistPlay: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.PlaylistPlay.
+w: file:///home/runner/work/NP-Music/NP-Music/Resono/app/src/main/java/com/resono/player/ui/player/PlayerGestures.kt:163:34 Condition is always 'true'.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:kspDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:transformDebugUnitTestClassesWithAsm
+
+> Task :app:testDebugUnitTest
+See the Paparazzi report at: file:///home/runner/work/NP-Music/NP-Music/Resono/app/build/reports/paparazzi/debug/index.html
+
+> Task :app:recordPaparazziDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1797061909618.json
+[Incubating] Problems report is available at: file:///home/runner/work/NP-Music/NP-Music/Resono/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 14s
+43 actionable tasks: 40 executed, 3 from cache
