@@ -8,6 +8,10 @@
         android:maxSdkVersion="32" />
 
     <!-- Online lyrics lookup (LRCLIB). Only song title, artist, album and duration are sent. -->
+    <!-- Only on Android 9 and older: deleting a song file the user chose to delete. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Background playback with a media notification. -->

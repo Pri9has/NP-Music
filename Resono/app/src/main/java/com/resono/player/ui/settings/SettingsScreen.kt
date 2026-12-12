@@ -208,6 +208,27 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                 }
             }
         }
+        if (s.nowPlayingMode.framed || s.nowPlayingMode.round) {
+            item {
+                val scheme = MaterialTheme.colorScheme
+                val colors = remember(scheme) {
+                    com.resono.player.ui.player.DesignColors(scheme.primary, scheme.tertiary, scheme.secondary, ink = Color.White, accent = scheme.primary)
+                }
+                Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 12.dp)) {
+                    Text(
+                        if (s.nowPlayingMode.round) t("Round design") else t("Frame design"),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    if (s.nowPlayingMode.round) {
+                        com.resono.player.ui.player.RoundDesignPicker(s.roundStyle, colors, { style -> scope.launch { container.settings.setRoundStyle(style) } })
+                    } else {
+                        com.resono.player.ui.player.FrameDesignPicker(s.frameStyle, colors, { style -> scope.launch { container.settings.setFrameStyle(style) } })
+                    }
+                }
+            }
+        }
         item {
             SwitchRow(
                 icon = Icons.Rounded.VisibilityOff,

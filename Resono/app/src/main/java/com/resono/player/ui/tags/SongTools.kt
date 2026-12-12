@@ -1,5 +1,10 @@
 package com.resono.player.ui.tags
 
+import android.Manifest
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,11 +66,13 @@ import com.resono.player.BuildConfig
 import com.resono.player.appContainer
 import com.resono.player.data.artwork.OnlineArtworkClient
 import com.resono.player.data.artwork.OnlineCover
+import com.resono.player.data.scanner.SongFiles
 import com.resono.player.data.tags.TagEdit
 import com.resono.player.data.tags.TagMath
 import com.resono.player.domain.model.CollectionType
 import com.resono.player.domain.model.Song
 import com.resono.player.i18n.t
+import com.resono.player.ui.components.ConfirmDialog
 import com.resono.player.ui.help.FullScreenPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -81,6 +89,7 @@ sealed interface SongTool {
 
     data class EditTags(override val song: Song) : SongTool
     data class FindCover(override val song: Song) : SongTool
+    data class Delete(override val song: Song) : SongTool
 }
 
 /** Opens the song tools from any song menu; [SongToolsHost] shows them. */
@@ -96,6 +105,11 @@ class SongTools {
         _open.value = SongTool.FindCover(song)
     }
 
+    /** Deletes the song's file from the phone, after the user confirms. */
+    fun delete(song: Song) {
+        _open.value = SongTool.Delete(song)
+    }
+
     fun close() {
         _open.value = null
     }
@@ -107,9 +121,76 @@ fun SongToolsHost() {
     when (val tool = tools.open.collectAsStateWithLifecycle().value) {
         is SongTool.EditTags -> TagEditorDialog(tool.song, onDismiss = tools::close)
         is SongTool.FindCover -> CoverSearchPage(tool.song, onClose = tools::close)
+        is SongTool.Delete -> DeleteSongFlow(tool.song, onDone = tools::close)
         null -> Unit
     }
 }
+
+// region Delete
+
+/**
+ * Asks the user, then deletes the file: through Android's own confirmation on Android 10 and
+ * later, or after granting the storage permission on older versions. The song then leaves the
+ * queue and the library.
+ */
+@Composable
+private fun DeleteSongFlow(song: Song, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val container = context.appContainer
+    // 0: asking in N Music; each later value runs the deletion (again).
+    var attempt by remember(song.path) { mutableIntStateOf(0) }
+    var pending by remember(song.path) { mutableStateOf<SongFiles.Step.Confirm?>(null) }
+    suspend fun finish(step: SongFiles.Step) {
+        when (step) {
+            SongFiles.Step.Deleted -> {
+                container.player.removeSongFromQueue(song.id)
+                container.library.scan()
+                container.events.show(t("Deleted “{0}”", song.title))
+            }
+            is SongFiles.Step.Failed -> container.events.show(step.message)
+            else -> Unit
+        }
+        onDone()
+    }
+    val androidConfirm = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val step = pending
+        if (result.resultCode == Activity.RESULT_OK && step != null) {
+            container.appScope.launch { finish(SongFiles.afterConfirm(context, song, step)) }
+        } else {
+            onDone()
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            attempt++
+        } else {
+            container.events.show(t("Deleting needs permission to change files on your phone"))
+            onDone()
+        }
+    }
+    LaunchedEffect(attempt) {
+        if (attempt == 0) return@LaunchedEffect
+        when (val step = SongFiles.start(context, song)) {
+            is SongFiles.Step.Confirm -> {
+                pending = step
+                androidConfirm.launch(IntentSenderRequest.Builder(step.sender).build())
+            }
+            SongFiles.Step.NeedsPermission -> permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            else -> finish(step)
+        }
+    }
+    if (attempt == 0) {
+        ConfirmDialog(
+            title = t("Delete “{0}”?", song.title),
+            message = t("The file is deleted from your phone for good, not only from N Music:\n{0}", song.path),
+            confirmLabel = t("Delete"),
+            onDismiss = onDone,
+            onConfirm = { attempt = 1 },
+        )
+    }
+}
+
+// endregion
 
 // region Tag editor
 

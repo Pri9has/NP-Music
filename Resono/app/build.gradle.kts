@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // CI passes its run number so every published build installs over the previous one.
         versionCode = System.getenv("RESONO_VERSION_CODE")?.toIntOrNull() ?: 2
-        versionName = "1.8.2"
+        versionName = "1.9.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -105,4 +105,10 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
+}
+
+// Design previews (see the root build file): the preview tests live in src/preview.
+if (project.hasProperty("preview")) {
+    apply(plugin = "app.cash.paparazzi")
+    android.sourceSets.getByName("test").java.srcDir("src/preview/java")
 }

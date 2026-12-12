@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -174,6 +175,10 @@ fun SongMenuButton(song: Song, extraItems: List<ExtraMenuItem> = emptyList()) {
             MenuItem(t("Hide folder"), Icons.Rounded.FolderOff) {
                 expanded = false
                 confirmHideFolder = true
+            }
+            MenuItem(t("Delete from phone"), Icons.Rounded.DeleteForever) {
+                expanded = false
+                container.songTools.delete(song)
             }
         }
     }

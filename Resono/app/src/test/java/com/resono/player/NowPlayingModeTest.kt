@@ -30,14 +30,25 @@ class NowPlayingModeTest {
     }
 
     @Test
-    fun onlyTheThreeLyricsModesAutoHide() {
+    fun onlyTheLyricsModesAutoHide() {
         val hiding = NowPlayingMode.entries.filter { it.autoHides }
-        assertEquals(listOf(NowPlayingMode.COVER_LYRICS, NowPlayingMode.DYNAMIC_LYRICS, NowPlayingMode.LYRICS_ONLY), hiding)
+        assertEquals(
+            listOf(NowPlayingMode.COVER_LYRICS, NowPlayingMode.DYNAMIC_LYRICS, NowPlayingMode.ROUND_LYRICS, NowPlayingMode.LYRICS_ONLY),
+            hiding,
+        )
         assertFalse(NowPlayingMode.LYRICS_ONLY.showsCover)
         assertTrue(NowPlayingMode.LYRICS_ONLY.showsLyrics)
         assertFalse(NowPlayingMode.PLAIN_COVER.showsLyrics || NowPlayingMode.DYNAMIC_COVER.showsLyrics)
         assertTrue(NowPlayingMode.DYNAMIC_COVER.dynamic && NowPlayingMode.DYNAMIC_LYRICS.dynamic)
-        assertEquals(5, NowPlayingMode.entries.size)
+        assertEquals(6, NowPlayingMode.entries.size)
+    }
+
+    @Test
+    fun framesAndRoundDesignsBelongToTheirModes() {
+        assertEquals(listOf(NowPlayingMode.PLAIN_COVER, NowPlayingMode.COVER_LYRICS), NowPlayingMode.entries.filter { it.framed })
+        assertEquals(listOf(NowPlayingMode.ROUND_LYRICS), NowPlayingMode.entries.filter { it.round })
+        assertFalse(NowPlayingMode.ROUND_LYRICS.dynamic)
+        assertTrue(NowPlayingMode.ROUND_LYRICS.showsCover && NowPlayingMode.ROUND_LYRICS.showsLyrics)
     }
 
     @Test

@@ -104,6 +104,7 @@ comes from. See [Google's privacy policy](https://policies.google.com/privacy).
 | Permission | Why it is needed |
 |---|---|
 | Music and audio (`READ_MEDIA_AUDIO`, or storage on Android 12 and older) | To find and play the songs on your phone |
+| Storage write (Android 9 and older only) | To delete a song file when you choose Delete from phone (on newer Android versions, Android asks you to confirm each deletion instead) |
 | Internet | Only for the LRCLIB lyrics lookup, cover search, the GitHub update check, and ratings and feedback you choose to send |
 | Notifications | To show the playback controls in the notification and on the lock screen, and to tell you when an update is available |
 | Foreground service and wake lock | To keep playing with the screen off |

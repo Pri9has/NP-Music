@@ -451,6 +451,10 @@ private val faq = listOf(
         "Settings › Now Playing › Crossfade. Choose how many seconds the end of a song overlaps the next one. It works when a song ends by itself; albums played in order stay gapless unless you switch that off.",
     "Can I fix a song's title, artist or cover?" to
         "Yes. Tap ⋮ on the song and choose Edit tags, or Find cover online to pick a cover from the iTunes and Deezer catalogues. The changes are kept in N Music; your music files aren't changed.",
+    "How do I delete a song from my phone?" to
+        "Tap ⋮ on the song (or in the player) and choose Delete from phone. The file is deleted for good after you confirm; on Android 10 and later Android asks once more.",
+    "How do I change the cover's frame or the round design?" to
+        "Swipe sideways on the player to open Display mode, or go to Settings › Now Playing. With Plain Cover or Plain Cover + Lyrics pick a frame design; with Round Artwork + Lyrics pick a round design.",
     "Is my music or data sent anywhere?" to
         "No. Your library stays on your phone. Only what you choose to use goes online: lyrics and cover searches, update checks, ratings and feedback. See the Privacy Policy for details.",
 )

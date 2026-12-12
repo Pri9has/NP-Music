@@ -3,16 +3,28 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
-## [1.8.2] · 2026-12-12
-
-### Fixed
-- **Other apps' backups no longer show up as songs.** Files that Android lists as audio but
-  hold no sound, such as "AutoBackup", "ManualBackup" or "AutoPlaylist" files saved under a
-  ".wav" name, are left out of the library. Real songs are not affected.
+## [1.9.0] · 2026-12-12
 
 ### Added
-- **Saved by**: Audio information and Settings › Library › Hidden songs show which app saved a
-  file, as Android recorded it, so you can see where a stray file came from.
+- **Round Artwork + Lyrics**: a new display mode with the cover in the middle of an animated
+  round design, with synced lyrics below.
+  - **Turntable**: the cover is the label of a spinning record; the tonearm lowers when you play.
+  - **Headphones**, **Sound Wave** and **Instruments**, which move with the music.
+- **Five new frame designs** for the cover, next to Glass: **Neon**, **Gallery**,
+  **Instant Photo**, **Film Strip** and **Aurora**. All are animated while music plays.
+  - Pick one in the Display Mode panel (swipe sideways on the player) or Settings › Now Playing.
+- **Plain Cover now has the frame too**, like Plain Cover + Lyrics.
+- **Delete from phone**: in every song menu and the player menu, deletes the song's file
+  after you confirm (on Android 10 and later Android asks once more).
+- **Saved by**: Audio information and Settings › Library › Hidden songs show which app saved
+  a file, as Android recorded it.
+
+### Fixed
+- **The framed cover's surroundings match your background**: the glow no longer leaves lighter
+  bands at the sides, and with a chosen background colour that colour fills the screen.
+- **Other apps' backups no longer show up as songs**: files Android lists as audio but that
+  hold no sound (such as "AutoBackup", "ManualBackup" or "AutoPlaylist" files saved with a
+  ".wav" name) are left out of the library. Real songs are not affected.
 
 ## [1.8.1] · 2026-12-11
 

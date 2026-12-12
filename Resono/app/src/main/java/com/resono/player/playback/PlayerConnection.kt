@@ -276,6 +276,14 @@ class PlayerConnection(
         if (index in 0 until c.mediaItemCount) c.removeMediaItem(index)
     }
 
+    /** Takes every copy of a song (e.g. one whose file was deleted) out of the queue. */
+    fun removeSongFromQueue(songId: Long) = withController { c ->
+        val id = songId.toString()
+        for (i in c.mediaItemCount - 1 downTo 0) {
+            if (c.getMediaItemAt(i).mediaId == id) c.removeMediaItem(i)
+        }
+    }
+
     fun moveInQueue(from: Int, to: Int) = withController { c ->
         if (from in 0 until c.mediaItemCount && to in 0 until c.mediaItemCount) c.moveMediaItem(from, to)
     }
