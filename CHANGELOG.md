@@ -3,6 +3,17 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.9.1] · 2026-12-12
+
+### Changed
+- **Display mode has four choices**: Plain Cover, Dynamic Cover, Round Artwork and Lyrics Only.
+  - Tick **Show lyrics** under the chosen cover to see synced lyrics below it, instead of
+    picking a separate "+ Lyrics" mode.
+  - **Round Artwork** now also works without lyrics, large in the middle of the screen.
+  - A choice keeps one background, with or without lyrics; backgrounds you set before are kept.
+- The Display Mode panel stays open while you choose, so you can tick lyrics and pick a design;
+  tap **Done** or swipe back to return to the player.
+
 ## [1.9.0] · 2026-12-12
 
 ### Added

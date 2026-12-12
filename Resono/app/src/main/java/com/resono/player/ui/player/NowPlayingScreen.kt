@@ -117,6 +117,7 @@ import com.resono.player.domain.model.CoverLyricsGeometry
 import com.resono.player.domain.model.NowPlayingLayout
 import com.resono.player.domain.model.LyricsDisplayStyle
 import com.resono.player.domain.model.NowPlayingBackground
+import com.resono.player.domain.model.DisplayKind
 import com.resono.player.domain.model.FrameStyle
 import com.resono.player.domain.model.NowPlayingMode
 import com.resono.player.ui.components.ConfirmDialog
@@ -128,7 +129,6 @@ import com.resono.player.ui.lyrics.LyricsPage
 import com.resono.player.util.formatDuration
 import com.resono.player.util.formatSampleRate
 import com.resono.player.util.mimeToCodec
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -163,7 +163,7 @@ fun NowPlayingScreen(
     val lyricsSettings by container.settings.lyrics.collectAsStateWithLifecycle(initialValue = null)
     val savedBackgrounds by container.settings.backgrounds.collectAsStateWithLifecycle(initialValue = null)
     // Unsaved edits from the background panel, shown at once while it is open.
-    val backgroundPreview = remember { mutableStateMapOf<NowPlayingMode, NowPlayingBackground>() }
+    val backgroundPreview = remember { mutableStateMapOf<DisplayKind, NowPlayingBackground>() }
     var backgroundSheet by remember { mutableStateOf(false) }
     var coverMenu by remember { mutableStateOf(false) }
     var confirmRestoreCover by remember { mutableStateOf(false) }
@@ -210,7 +210,8 @@ fun NowPlayingScreen(
     // Background for the current mode: Original (cover colours) unless the user chose one.
     // Drawn only once settings are read, so a custom background never flashes in from Original.
     val backgroundReady = savedBackgrounds != null && mode != null
-    val background = mode?.let { m -> backgroundPreview[m] ?: savedBackgrounds?.get(m) } ?: NowPlayingBackground.DEFAULT
+    // One background per display kind: with or without lyrics look the same.
+    val background = mode?.let { m -> backgroundPreview[m.kind] ?: DisplayKind.background(m.kind, savedBackgrounds) } ?: NowPlayingBackground.DEFAULT
     val contrast = rememberBackgroundContrast(background, scheme.primary)
     val paint = rememberBackgroundPaint(background, contrast)
     // Text, icons and controls follow the background for contrast; Original keeps the theme.
@@ -221,7 +222,9 @@ fun NowPlayingScreen(
     // Drop previews once the saved value has caught up (after the panel closes).
     LaunchedEffect(savedBackgrounds, backgroundSheet) {
         if (backgroundSheet) return@LaunchedEffect
-        backgroundPreview.keys.toList().forEach { m -> if (savedBackgrounds?.get(m) == backgroundPreview[m]) backgroundPreview.remove(m) }
+        backgroundPreview.keys.toList().forEach { k ->
+            if (savedBackgrounds != null && DisplayKind.background(k, savedBackgrounds) == backgroundPreview[k]) backgroundPreview.remove(k)
+        }
     }
 
     if (current == null) {
@@ -534,11 +537,8 @@ fun NowPlayingScreen(
                             onSelect = { picked ->
                                 pickedMode = picked
                                 container.appScope.launch { container.settings.setNowPlayingMode(picked) }
-                                scope.launch {
-                                    delay(260)
-                                    pager.animateScrollToPage(0)
-                                }
                             },
+                            onDone = { scope.launch { pager.animateScrollToPage(0) } },
                             background = background,
                             tint = tint,
                             frameStyle = settings.frameStyle,
@@ -606,7 +606,7 @@ fun NowPlayingScreen(
             songId = current.songId,
             tint = tint,
             onDismiss = { backgroundSheet = false },
-            onPreview = { m, b -> backgroundPreview[m] = b },
+            onPreview = { k, b -> backgroundPreview[k] = b },
         )
     }
     if (confirmRestoreCover) {

@@ -108,6 +108,7 @@ enum class NowPlayingMode(
     COVER_LYRICS("Plain Cover + Lyrics", "Framed artwork with synced lyrics below", showsCover = true, dynamic = false, showsLyrics = true),
     DYNAMIC_LYRICS("Dynamic Cover + Lyrics", "Moving artwork with synced lyrics below", showsCover = true, dynamic = true, showsLyrics = true),
     ROUND_LYRICS("Round Artwork + Lyrics", "The cover in an animated round design, with synced lyrics below", showsCover = true, dynamic = false, showsLyrics = true),
+    ROUND_COVER("Round Artwork", "The cover in an animated round design", showsCover = true, dynamic = false, showsLyrics = false),
     LYRICS_ONLY("Lyrics Only", "Synced lyrics without artwork", showsCover = false, dynamic = false, showsLyrics = true),
     ;
 
@@ -118,13 +119,58 @@ enum class NowPlayingMode(
     val framed: Boolean get() = this == PLAIN_COVER || this == COVER_LYRICS
 
     /** The cover in a round design. */
-    val round: Boolean get() = this == ROUND_LYRICS
+    val round: Boolean get() = this == ROUND_LYRICS || this == ROUND_COVER
+
+    /** Which of the four Display Mode choices this is (with or without lyrics). */
+    val kind: DisplayKind
+        get() = when (this) {
+            PLAIN_COVER, COVER_LYRICS -> DisplayKind.PLAIN
+            DYNAMIC_COVER, DYNAMIC_LYRICS -> DisplayKind.DYNAMIC
+            ROUND_LYRICS, ROUND_COVER -> DisplayKind.ROUND
+            LYRICS_ONLY -> DisplayKind.LYRICS
+        }
 
     companion object {
         /** Mode for a stored name; older versions only stored the dynamic-cover switch. */
         fun resolve(stored: String?, legacyDynamicCover: Boolean?): NowPlayingMode =
             entries.firstOrNull { it.name == stored }
                 ?: if (legacyDynamicCover == false) PLAIN_COVER else DYNAMIC_COVER
+    }
+}
+
+/**
+ * The four choices shown in Display Mode. The three cover kinds can show synced lyrics below
+ * the artwork (a tick in the panel); each combination is one [NowPlayingMode].
+ */
+enum class DisplayKind(val label: String, val description: String) {
+    PLAIN("Plain Cover", "The album artwork in a frame design"),
+    DYNAMIC("Dynamic Cover", "Artwork that moves with the music"),
+    ROUND("Round Artwork", "The cover in an animated round design"),
+    LYRICS("Lyrics Only", "Synced lyrics without artwork"),
+    ;
+
+    /** Lyrics can be turned on below the artwork (Lyrics Only always shows them). */
+    val canAddLyrics: Boolean get() = this != LYRICS
+
+    /** Its display modes, the one with lyrics first. */
+    val modes: List<NowPlayingMode>
+        get() = when (this) {
+            PLAIN -> listOf(NowPlayingMode.COVER_LYRICS, NowPlayingMode.PLAIN_COVER)
+            DYNAMIC -> listOf(NowPlayingMode.DYNAMIC_LYRICS, NowPlayingMode.DYNAMIC_COVER)
+            ROUND -> listOf(NowPlayingMode.ROUND_LYRICS, NowPlayingMode.ROUND_COVER)
+            LYRICS -> listOf(NowPlayingMode.LYRICS_ONLY)
+        }
+
+    fun mode(withLyrics: Boolean): NowPlayingMode = if (withLyrics || modes.size == 1) modes.first() else modes.last()
+
+    companion object {
+        /**
+         * The background of a kind. Its modes used to have one each; the one that isn't the
+         * default wins (the lyrics one if both were set), so nothing chosen earlier is lost.
+         */
+        fun background(kind: DisplayKind, saved: Map<NowPlayingMode, NowPlayingBackground>?): NowPlayingBackground =
+            kind.modes.map { saved?.get(it) ?: NowPlayingBackground.DEFAULT }.firstOrNull { it != NowPlayingBackground.DEFAULT }
+                ?: NowPlayingBackground.DEFAULT
     }
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import com.resono.player.domain.model.CoverStyle
+import com.resono.player.domain.model.DisplayKind
 import com.resono.player.domain.model.GlowColor
 import com.resono.player.domain.model.NowPlayingMode
 import android.text.format.DateUtils
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -199,13 +201,24 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                NowPlayingMode.entries.forEach { mode ->
+                val withLyrics = s.nowPlayingMode.showsLyrics && s.nowPlayingMode.kind.canAddLyrics
+                DisplayKind.entries.forEach { kind ->
                     FilterChip(
-                        selected = s.nowPlayingMode == mode,
-                        onClick = { scope.launch { container.settings.setNowPlayingMode(mode) } },
-                        label = { Text(t(mode.label)) },
+                        selected = s.nowPlayingMode.kind == kind,
+                        onClick = { scope.launch { container.settings.setNowPlayingMode(kind.mode(withLyrics)) } },
+                        label = { Text(t(kind.label)) },
                     )
                 }
+            }
+        }
+        if (s.nowPlayingMode.kind.canAddLyrics) {
+            item {
+                SwitchRow(
+                    icon = Icons.Rounded.Subtitles,
+                    title = t("Show lyrics"),
+                    subtitle = t("Synced lyrics below the artwork"),
+                    checked = s.nowPlayingMode.showsLyrics,
+                ) { on -> scope.launch { container.settings.setNowPlayingMode(s.nowPlayingMode.kind.mode(on)) } }
             }
         }
         if (s.nowPlayingMode.framed || s.nowPlayingMode.round) {
@@ -238,7 +251,7 @@ fun SettingsScreen(onOpenEqualizer: () -> Unit, onOpenLyrics: () -> Unit = {}) {
             ) { scope.launch { container.settings.setAutoHideControls(it) } }
         }
         item {
-            val customised = backgrounds?.count { !it.value.isOriginal } ?: 0
+            val customised = backgrounds?.let { saved -> DisplayKind.entries.count { !DisplayKind.background(it, saved).isOriginal } } ?: 0
             NavRow(
                 Icons.Rounded.Palette,
                 t("Now Playing background"),

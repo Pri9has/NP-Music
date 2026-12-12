@@ -48,7 +48,7 @@
 | 🎤 **Synced lyrics** | Line-by-line and word-by-word karaoke in 7 animated styles, found automatically from LRCLIB |
 | 🌈 **Dynamic cover art** | The album cover moves with the music, driven by real-time audio analysis |
 | 🎚️ **Resono DSP engine** | Graphic and parametric EQ, compressor, reverb, stereo width and a limiter, the same on every phone |
-| 🖼️ **Six display modes** | Plain, dynamic or round cover, with or without lyrics, in six frame and four round designs, each mode with its own background |
+| 🖼️ **Four display modes** | Plain, dynamic or round cover (each with or without lyrics) or lyrics only, in six frame and four round designs, each with its own background |
 | ✂️ **Cover editor** | Crop, rotate, straighten and fix perspective on any album or playlist cover |
 | 🏠 **Home-screen widgets** | Mini Player, a spinning Vinyl and Compact, in the same colours as your Now Playing screen |
 | 💾 **Backup & restore** | Everything you made in one file: playlists, favourites, lyrics, covers and settings |
@@ -148,7 +148,7 @@
 - The current line can show on the lock screen
 
 ### 🖼️ Now Playing
-- **Six display modes:** Plain Cover, Dynamic Cover, Plain Cover + Lyrics, Dynamic Cover + Lyrics, Round Artwork + Lyrics and Lyrics Only
+- **Four display modes:** Plain Cover, Dynamic Cover and Round Artwork (each with synced lyrics below if you tick Show lyrics) and Lyrics Only
 - **Animated cover designs:** six frames (Glass, Neon, Gallery, Instant Photo, Film Strip, Aurora) and four round designs (Turntable, Headphones, Sound Wave, Instruments)
 - **Dynamic Cover Art** in three styles (Classic, Artwork and Glow), driven by a real FFT of the audio
 - **A background per mode:** cover colours, Dark, White, Solid or Gradient, with automatic text contrast

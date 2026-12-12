@@ -153,6 +153,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { prefs -> prefs.putBackground(mode, background) }
     }
 
+    /** Saves [background] for both modes of a display kind (with and without lyrics). */
+    suspend fun setBackground(kind: com.resono.player.domain.model.DisplayKind, background: NowPlayingBackground) {
+        store.edit { prefs -> kind.modes.forEach { prefs.putBackground(it, background) } }
+    }
+
     suspend fun setBackgroundForAllModes(background: NowPlayingBackground) {
         store.edit { prefs -> NowPlayingMode.entries.forEach { prefs.putBackground(it, background) } }
     }

@@ -232,7 +232,7 @@ class WidgetUpdater(
             primary = scheme.primary.argbLong(),
             onPrimary = scheme.onPrimary.argbLong(),
         )
-        val background = input.backgrounds[input.settings.nowPlayingMode] ?: NowPlayingBackground.DEFAULT
+        val background = com.resono.player.domain.model.DisplayKind.background(input.settings.nowPlayingMode.kind, input.backgrounds)
         return WidgetPalette.resolve(background, theme, tint)
     }
 
