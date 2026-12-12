@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -418,27 +419,30 @@ private fun DrawScope.filmBehind(t: Float, c: DesignColors, g: FrameGeometry) {
     roundRect(outer, unit * 0.012f, FILM)
     roundRect(outer, unit * 0.012f, Color.White.copy(alpha = 0.06f), stroke = unit * 0.004f)
     val art = artRect(g)
-    val gap = unit * 0.04f
-    val neighbour = Brush.verticalGradient(listOf(lerp(FILM, c.first, 0.35f), lerp(FILM, c.second, 0.25f)))
-    drawRect(neighbour, Offset(art.left, art.top - gap - art.height), art.size, alpha = 0.85f)
-    drawRect(neighbour, Offset(art.left, art.bottom + gap), art.size, alpha = 0.85f)
-    val holeWidth = unit * 0.055f
-    val holeHeight = unit * 0.04f
-    val pitch = unit * 0.085f
-    val offset = (t * unit * 0.11f) % pitch
-    val columns = floatArrayOf(art.left / 2f, size.width - art.left / 2f)
-    var y = -pitch + offset
-    while (y < size.height + pitch) {
-        for (x in columns) {
-            // Light shining through the holes, as on a real strip (visible on any background).
-            drawRoundRect(
-                Color(0xFFEDE6D6).copy(alpha = 0.9f),
-                topLeft = Offset(x - holeWidth / 2f, y - holeHeight / 2f),
-                size = Size(holeWidth, holeHeight),
-                cornerRadius = CornerRadius(holeHeight * 0.25f),
-            )
+    // Everything on the strip stays on the strip.
+    clipRect {
+        val gap = unit * 0.04f
+        val neighbour = Brush.verticalGradient(listOf(lerp(FILM, c.first, 0.35f), lerp(FILM, c.second, 0.25f)))
+        drawRect(neighbour, Offset(art.left, art.top - gap - art.height), art.size, alpha = 0.85f)
+        drawRect(neighbour, Offset(art.left, art.bottom + gap), art.size, alpha = 0.85f)
+        val holeWidth = unit * 0.055f
+        val holeHeight = unit * 0.04f
+        val pitch = unit * 0.085f
+        val offset = (t * unit * 0.11f) % pitch
+        val columns = floatArrayOf(art.left / 2f, size.width - art.left / 2f)
+        var y = -pitch + offset
+        while (y < size.height + pitch) {
+            for (x in columns) {
+                // Light shining through the holes, as on a real strip (visible on any background).
+                drawRoundRect(
+                    Color(0xFFEDE6D6).copy(alpha = 0.9f),
+                    topLeft = Offset(x - holeWidth / 2f, y - holeHeight / 2f),
+                    size = Size(holeWidth, holeHeight),
+                    cornerRadius = CornerRadius(holeHeight * 0.25f),
+                )
+            }
+            y += pitch
         }
-        y += pitch
     }
 }
 
