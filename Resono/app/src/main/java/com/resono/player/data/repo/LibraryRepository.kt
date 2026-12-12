@@ -1,5 +1,6 @@
 package com.resono.player.data.repo
 
+import com.resono.player.data.scanner.LibraryFilter
 import android.content.Context
 import android.database.ContentObserver
 import android.os.Handler
@@ -221,7 +222,9 @@ class LibraryRepository(
                 val fromFolders = if (folders.isEmpty()) emptyList() else folderScanner.scan(folders, existing)
                 // A file both indexes know comes from the folder scan, which reads its tags properly.
                 val folderPaths = fromFolders.mapTo(HashSet()) { it.path.lowercase() }
-                val scanned = (media.filterNot { it.path.lowercase() in folderPaths } + fromFolders)
+                // Other apps' data saved under an audio name (backups and the like) is not music.
+                val music = media.filterNot { LibraryFilter.isNotAudio(it.path, it.sizeBytes, it.durationMs) }
+                val scanned = (music.filterNot { it.path.lowercase() in folderPaths } + fromFolders)
                     .filterNot { hidden.isHidden(it.path, it.folder) }
                     .map(tagEdits::apply)
                 if (scanned.size != existing.size || scanned.toSet() != existing.toSet()) {

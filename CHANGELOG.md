@@ -3,6 +3,17 @@
 All notable changes to N Music are listed here, newest first.
 Download the latest build from the [Releases page](https://github.com/Pri9has/NP-Music/releases/latest).
 
+## [1.8.2] · 2026-12-12
+
+### Fixed
+- **Other apps' backups no longer show up as songs.** Files that Android lists as audio but
+  hold no sound, such as "AutoBackup", "ManualBackup" or "AutoPlaylist" files saved under a
+  ".wav" name, are left out of the library. Real songs are not affected.
+
+### Added
+- **Saved by**: Audio information and Settings › Library › Hidden songs show which app saved a
+  file, as Android recorded it, so you can see where a stray file came from.
+
 ## [1.8.1] · 2026-12-11
 
 ### Changed
