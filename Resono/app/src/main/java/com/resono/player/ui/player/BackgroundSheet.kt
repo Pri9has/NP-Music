@@ -81,6 +81,7 @@ import com.resono.player.domain.model.GradientStyle
 import com.resono.player.domain.model.LIGHT_SHADES
 import com.resono.player.domain.model.NamedColor
 import com.resono.player.domain.model.NowPlayingBackground
+import com.resono.player.domain.model.DisplayKind
 import com.resono.player.domain.model.NowPlayingMode
 import com.resono.player.domain.model.SOLID_COLORS
 import kotlinx.coroutines.delay
@@ -102,19 +103,21 @@ internal fun BackgroundSheet(
     songId: Long?,
     tint: Color,
     onDismiss: () -> Unit,
-    onPreview: (NowPlayingMode, NowPlayingBackground) -> Unit = { _, _ -> },
+    onPreview: (DisplayKind, NowPlayingBackground) -> Unit = { _, _ -> },
 ) {
     val container = LocalContext.current.appContainer
     val saved by container.settings.backgrounds.collectAsStateWithLifecycle(initialValue = null)
-    // Edits per mode; anything not edited shows what is saved.
-    val drafts = remember { mutableStateMapOf<NowPlayingMode, NowPlayingBackground>() }
-    var mode by remember { mutableStateOf(initialMode) }
-    val draft = drafts[mode] ?: saved?.get(mode) ?: NowPlayingBackground.DEFAULT
+    // Edits per display kind (with or without lyrics share one); anything not edited shows what is saved.
+    val drafts = remember { mutableStateMapOf<DisplayKind, NowPlayingBackground>() }
+    var kind by remember { mutableStateOf(initialMode.kind) }
+    val draft = drafts[kind] ?: DisplayKind.background(kind, saved)
     val preview by rememberUpdatedState(onPreview)
+    // The preview shows the kind as it would be used: with lyrics if they are on now.
+    val previewMode = if (kind == initialMode.kind) initialMode else kind.mode(withLyrics = initialMode.showsLyrics)
 
     fun update(background: NowPlayingBackground) {
-        drafts[mode] = background
-        preview(mode, background)
+        drafts[kind] = background
+        preview(kind, background)
     }
 
     // Save shortly after the last change (a dragged colour doesn't write on every frame) and on closing.
@@ -122,13 +125,13 @@ internal fun BackgroundSheet(
         snapshotFlow { drafts.toMap() }.collectLatest { edits ->
             if (edits.isEmpty()) return@collectLatest
             delay(300)
-            edits.forEach { (m, b) -> container.settings.setBackground(m, b) }
+            edits.forEach { (k, b) -> container.settings.setBackground(k, b) }
         }
     }
     DisposableEffect(Unit) {
         onDispose {
             val edits = drafts.toMap()
-            if (edits.isNotEmpty()) container.appScope.launch { edits.forEach { (m, b) -> container.settings.setBackground(m, b) } }
+            if (edits.isNotEmpty()) container.appScope.launch { edits.forEach { (k, b) -> container.settings.setBackground(k, b) } }
         }
     }
 
@@ -154,12 +157,12 @@ internal fun BackgroundSheet(
             )
             Spacer(Modifier.height(12.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NowPlayingMode.entries.forEach { m ->
-                    val bg = drafts[m] ?: saved?.get(m) ?: NowPlayingBackground.DEFAULT
+                DisplayKind.entries.forEach { k ->
+                    val bg = drafts[k] ?: DisplayKind.background(k, saved)
                     FilterChip(
-                        selected = m == mode,
-                        onClick = { mode = m },
-                        label = { Text(t(m.label)) },
+                        selected = k == kind,
+                        onClick = { kind = k },
+                        label = { Text(t(k.label)) },
                         leadingIcon = { BackgroundSwatch(bg, tint, 16.dp) },
                     )
                 }
@@ -167,7 +170,7 @@ internal fun BackgroundSheet(
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.Top) {
                 BackgroundPreviewCard(
-                    mode = mode,
+                    mode = previewMode,
                     background = draft,
                     songId = songId,
                     tint = tint,
@@ -208,9 +211,9 @@ internal fun BackgroundSheet(
             Spacer(Modifier.height(18.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = {
-                    NowPlayingMode.entries.forEach { m ->
-                        drafts[m] = draft
-                        preview(m, draft)
+                    DisplayKind.entries.forEach { k ->
+                        drafts[k] = draft
+                        preview(k, draft)
                     }
                     container.events.show(t("Background applied to all display modes"))
                 }) { Text(t("Use for all modes")) }

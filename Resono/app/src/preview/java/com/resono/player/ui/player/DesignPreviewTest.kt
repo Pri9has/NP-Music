@@ -151,6 +151,29 @@ class DesignPreviewTest {
         }
     }
 
+    /** The Display Mode panel with Plain Cover chosen and lyrics ticked. */
+    @Test
+    fun modePanel() = paparazzi.snapshot("mode_panel") {
+        androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme(primary = Color(0xFF4DD0A1))) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF6B2A0E), Color(0xFF1A0E0C))))
+                    .padding(horizontal = 24.dp),
+            ) {
+                ModePanel(
+                    selected = com.resono.player.domain.model.NowPlayingMode.COVER_LYRICS,
+                    topInset = 40.dp,
+                    bottomInset = 0.dp,
+                    onSelect = {},
+                    background = com.resono.player.domain.model.NowPlayingBackground.DEFAULT,
+                    tint = Color(0xFFB5652F),
+                    designColors = colors,
+                )
+            }
+        }
+    }
+
     @Test
     fun framesAtStart() = frames(0.4f)
 

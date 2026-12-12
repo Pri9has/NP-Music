@@ -6,6 +6,9 @@ import com.resono.player.domain.model.NowPlayingLayout
 import com.resono.player.domain.model.LyricLine
 import com.resono.player.domain.model.LyricWord
 import com.resono.player.domain.model.NowPlayingMode
+import com.resono.player.domain.model.BackgroundType
+import com.resono.player.domain.model.NowPlayingBackground
+import com.resono.player.domain.model.DisplayKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,13 +43,13 @@ class NowPlayingModeTest {
         assertTrue(NowPlayingMode.LYRICS_ONLY.showsLyrics)
         assertFalse(NowPlayingMode.PLAIN_COVER.showsLyrics || NowPlayingMode.DYNAMIC_COVER.showsLyrics)
         assertTrue(NowPlayingMode.DYNAMIC_COVER.dynamic && NowPlayingMode.DYNAMIC_LYRICS.dynamic)
-        assertEquals(6, NowPlayingMode.entries.size)
+        assertEquals(7, NowPlayingMode.entries.size)
     }
 
     @Test
     fun framesAndRoundDesignsBelongToTheirModes() {
         assertEquals(listOf(NowPlayingMode.PLAIN_COVER, NowPlayingMode.COVER_LYRICS), NowPlayingMode.entries.filter { it.framed })
-        assertEquals(listOf(NowPlayingMode.ROUND_LYRICS), NowPlayingMode.entries.filter { it.round })
+        assertEquals(listOf(NowPlayingMode.ROUND_LYRICS, NowPlayingMode.ROUND_COVER), NowPlayingMode.entries.filter { it.round })
         assertFalse(NowPlayingMode.ROUND_LYRICS.dynamic)
         assertTrue(NowPlayingMode.ROUND_LYRICS.showsCover && NowPlayingMode.ROUND_LYRICS.showsLyrics)
     }
@@ -107,5 +110,34 @@ class NowPlayingModeTest {
         assertEquals((a.coverTop + b.coverTop) / 2f, mid.coverTop, 0.001f)
         assertEquals((a.lyricsInset + b.lyricsInset) / 2f, mid.lyricsInset, 0.001f)
         assertEquals(b, a.lerp(b, 3f)) // clamped
+    }
+
+    @Test
+    fun fourChoicesEachWithAndWithoutLyrics() {
+        assertEquals(4, DisplayKind.entries.size)
+        // Every display mode belongs to exactly one choice, and comes back from it.
+        NowPlayingMode.entries.forEach { mode ->
+            assertEquals(mode, mode.kind.mode(mode.showsLyrics))
+        }
+        assertEquals(NowPlayingMode.COVER_LYRICS, DisplayKind.PLAIN.mode(true))
+        assertEquals(NowPlayingMode.PLAIN_COVER, DisplayKind.PLAIN.mode(false))
+        assertEquals(NowPlayingMode.DYNAMIC_LYRICS, DisplayKind.DYNAMIC.mode(true))
+        assertEquals(NowPlayingMode.ROUND_COVER, DisplayKind.ROUND.mode(false))
+        // Lyrics Only has lyrics either way.
+        assertEquals(NowPlayingMode.LYRICS_ONLY, DisplayKind.LYRICS.mode(false))
+        assertFalse(DisplayKind.LYRICS.canAddLyrics)
+        assertTrue(DisplayKind.entries.filter { it.canAddLyrics }.all { it.mode(true).showsLyrics && !it.mode(false).showsLyrics })
+    }
+
+    @Test
+    fun oneBackgroundPerChoiceKeepsWhatWasChosen() {
+        val dark = NowPlayingBackground(type = BackgroundType.DARK)
+        val solid = NowPlayingBackground(type = BackgroundType.SOLID)
+        // Only the mode without lyrics had one: it is kept.
+        assertEquals(dark, DisplayKind.background(DisplayKind.PLAIN, mapOf(NowPlayingMode.PLAIN_COVER to dark)))
+        // Both had one: the lyrics one wins.
+        assertEquals(solid, DisplayKind.background(DisplayKind.PLAIN, mapOf(NowPlayingMode.PLAIN_COVER to dark, NowPlayingMode.COVER_LYRICS to solid)))
+        assertEquals(NowPlayingBackground.DEFAULT, DisplayKind.background(DisplayKind.ROUND, mapOf(NowPlayingMode.PLAIN_COVER to dark)))
+        assertEquals(NowPlayingBackground.DEFAULT, DisplayKind.background(DisplayKind.DYNAMIC, null))
     }
 }

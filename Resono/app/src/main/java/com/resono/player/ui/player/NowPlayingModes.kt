@@ -1,5 +1,10 @@
 package com.resono.player.ui.player
 
+import com.resono.player.domain.model.DisplayKind
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Checkbox
 import com.resono.player.i18n.t
 import android.content.Context
 import android.graphics.Bitmap
@@ -310,8 +315,9 @@ internal fun ArtworkBackdrop(songId: Long, modifier: Modifier = Modifier) {
 // region Display mode panel
 
 /**
- * The Display Mode panel, reached by swiping horizontally on the cover/lyrics area.
- * Lists the five modes with the current one highlighted.
+ * The Display Mode panel, reached by swiping horizontally on the cover/lyrics area. Four
+ * choices: Plain Cover, Dynamic Cover, Round Artwork and Lyrics Only. The selected cover
+ * choice has a tick to show lyrics below it. Done (or swiping back) returns to the player.
  */
 @Composable
 internal fun ModePanel(
@@ -319,6 +325,7 @@ internal fun ModePanel(
     topInset: Dp,
     bottomInset: Dp,
     onSelect: (NowPlayingMode) -> Unit,
+    onDone: () -> Unit = {},
     background: NowPlayingBackground? = null,
     tint: Color = Color.Unspecified,
     onOpenBackground: () -> Unit = {},
@@ -328,6 +335,7 @@ internal fun ModePanel(
     onFrameStyle: (FrameStyle) -> Unit = {},
     onRoundStyle: (RoundStyle) -> Unit = {},
 ) {
+    val withLyrics = selected?.showsLyrics == true && selected?.kind?.canAddLyrics == true
     Column(
         Modifier
             .fillMaxSize()
@@ -335,20 +343,32 @@ internal fun ModePanel(
             .padding(top = topInset + 8.dp, bottom = bottomInset + 8.dp)
             .selectableGroup(),
     ) {
-        Text(t("Display mode"), style = MaterialTheme.typography.titleLarge)
-        Text(
-            t("Swipe back to return to the player"),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t("Display mode"), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    t("Swipe back to return to the player"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onDone) { Text(t("Done")) }
+        }
         Spacer(Modifier.height(14.dp))
-        NowPlayingMode.entries.forEach { mode ->
-            ModeOption(mode, selected = mode == selected, onClick = { onSelect(mode) })
+        DisplayKind.entries.forEach { kind ->
+            KindOption(
+                kind = kind,
+                selected = selected?.kind == kind,
+                withLyrics = withLyrics,
+                // A new choice keeps the lyrics as they are (off when coming from Lyrics Only).
+                onClick = { if (selected?.kind != kind) onSelect(kind.mode(withLyrics)) },
+                onLyrics = { on -> onSelect(kind.mode(on)) },
+            )
             Spacer(Modifier.height(8.dp))
         }
         if (background != null && selected != null) {
             Spacer(Modifier.height(10.dp))
-            BackgroundEntry(selected, background, tint, onOpenBackground)
+            BackgroundEntry(selected.kind, background, tint, onOpenBackground)
         }
         if (designColors != null && selected != null && (selected.framed || selected.round)) {
             Spacer(Modifier.height(18.dp))
@@ -366,9 +386,9 @@ internal fun ModePanel(
     }
 }
 
-/** Opens the background panel for the selected mode; shows what that mode uses now. */
+/** Opens the background panel for the selected kind; shows what it uses now. */
 @Composable
-private fun BackgroundEntry(mode: NowPlayingMode, background: NowPlayingBackground, tint: Color, onClick: () -> Unit) {
+private fun BackgroundEntry(kind: DisplayKind, background: NowPlayingBackground, tint: Color, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
     Row(
@@ -385,7 +405,7 @@ private fun BackgroundEntry(mode: NowPlayingMode, background: NowPlayingBackgrou
         Column(Modifier.weight(1f)) {
             Text(t("Background"), style = MaterialTheme.typography.titleSmall)
             Text(
-                t("{0} · for {1}", background.summary(), t(mode.label)),
+                t("{0} · for {1}", background.summary(), t(kind.label)),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
                 maxLines = 2,
@@ -395,8 +415,9 @@ private fun BackgroundEntry(mode: NowPlayingMode, background: NowPlayingBackgrou
     }
 }
 
+/** One of the four choices; the selected cover choice shows the "Show lyrics" tick. */
 @Composable
-private fun ModeOption(mode: NowPlayingMode, selected: Boolean, onClick: () -> Unit) {
+private fun KindOption(kind: DisplayKind, selected: Boolean, withLyrics: Boolean, onClick: () -> Unit, onLyrics: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
     val background by animateColorAsState(
@@ -404,62 +425,77 @@ private fun ModeOption(mode: NowPlayingMode, selected: Boolean, onClick: () -> U
         tween(220),
         label = "optionBg",
     )
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(background)
-            .then(if (selected) Modifier.border(1.dp, scheme.primary.copy(alpha = 0.55f), shape) else Modifier)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .then(if (selected) Modifier.border(1.dp, scheme.primary.copy(alpha = 0.55f), shape) else Modifier),
     ) {
-        Box(
+        Row(
             Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (selected) scheme.primary.copy(alpha = 0.2f) else scheme.onSurface.copy(alpha = 0.07f)),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ModeGlyph(mode, if (selected) scheme.primary else scheme.onSurfaceVariant, Modifier.size(24.dp))
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) scheme.primary.copy(alpha = 0.2f) else scheme.onSurface.copy(alpha = 0.07f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                KindGlyph(kind, lyrics = selected && withLyrics, if (selected) scheme.primary else scheme.onSurfaceVariant, Modifier.size(24.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t(kind.label), style = MaterialTheme.typography.titleSmall)
+                Text(t(kind.description), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+            if (selected) {
+                Icon(Icons.Rounded.CheckCircle, contentDescription = t("Selected"), tint = scheme.primary)
+            }
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(t(mode.label), style = MaterialTheme.typography.titleSmall)
-            Text(t(mode.description), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-        }
-        if (selected) {
-            Icon(Icons.Rounded.CheckCircle, contentDescription = t("Selected"), tint = scheme.primary)
+        AnimatedVisibility(visible = selected && kind.canAddLyrics) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = withLyrics, role = Role.Checkbox, onValueChange = onLyrics)
+                    .padding(start = 72.dp, end = 14.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = withLyrics, onCheckedChange = null)
+                Spacer(Modifier.width(6.dp))
+                Column {
+                    Text(t("Show lyrics"), style = MaterialTheme.typography.bodyMedium)
+                    Text(t("Synced lyrics below the artwork"), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }
 
-/** Small drawn icons: a cover, the dynamic panels, cover + lyric lines, or lyric lines alone. */
+/** Small drawn icons: a cover, the dynamic panels, a round record, or lyric lines; with lyric lines below when on. */
 @Composable
-private fun ModeGlyph(mode: NowPlayingMode, color: Color, modifier: Modifier) {
+private fun KindGlyph(kind: DisplayKind, lyrics: Boolean, color: Color, modifier: Modifier) {
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        when (mode) {
-            NowPlayingMode.PLAIN_COVER -> glyphCover(color, top = h * 0.08f, side = w * 0.84f, dynamic = false)
-            NowPlayingMode.DYNAMIC_COVER -> glyphCover(color, top = h * 0.08f, side = w * 0.84f, dynamic = true)
-            NowPlayingMode.COVER_LYRICS -> {
-                glyphCover(color, top = 0f, side = w * 0.56f, dynamic = false)
-                glyphLines(color, listOf(h * 0.74f to 0.86f, h * 0.94f to 0.6f))
-            }
-            NowPlayingMode.DYNAMIC_LYRICS -> {
-                glyphCover(color, top = 0f, side = w * 0.56f, dynamic = true)
-                glyphLines(color, listOf(h * 0.74f to 0.86f, h * 0.94f to 0.6f))
-            }
-            NowPlayingMode.ROUND_LYRICS -> {
-                val r = w * 0.28f
-                val c = Offset(w / 2f, r)
+        val side = if (lyrics) w * 0.56f else w * 0.84f
+        val top = if (lyrics) 0f else h * 0.08f
+        when (kind) {
+            DisplayKind.PLAIN -> glyphCover(color, top = top, side = side, dynamic = false)
+            DisplayKind.DYNAMIC -> glyphCover(color, top = top, side = side, dynamic = true)
+            DisplayKind.ROUND -> {
+                val r = side / 2f
+                val c = Offset(w / 2f, top + r)
                 drawCircle(color, r, c, style = Stroke(1.8.dp.toPx()))
                 drawCircle(color, r * 0.32f, c)
-                glyphLines(color, listOf(h * 0.74f to 0.86f, h * 0.94f to 0.6f))
             }
-            NowPlayingMode.LYRICS_ONLY -> glyphLines(color, listOf(h * 0.2f to 0.92f, h * 0.5f to 0.64f, h * 0.8f to 0.8f))
+            DisplayKind.LYRICS -> glyphLines(color, listOf(h * 0.2f to 0.92f, h * 0.5f to 0.64f, h * 0.8f to 0.8f))
         }
+        if (lyrics && kind.canAddLyrics) glyphLines(color, listOf(h * 0.74f to 0.86f, h * 0.94f to 0.6f))
     }
 }
 
